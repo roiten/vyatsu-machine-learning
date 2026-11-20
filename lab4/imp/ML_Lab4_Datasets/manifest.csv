@@ -1,0 +1,33 @@
+variant,scenario,n_samples,n_latent,n_redundant,n_noise,rho,noise_std,missing_rate,outlier_rate,categorical,nonlinearity,heteroscedastic,file,target,n_features,n_numeric,n_categorical,nonlinear_strength,seed,sha256
+0,учебный пример: diabetes,442,10,0,0,,,0.0,0.0,False,реальные данные,,example_diabetes.csv,disease_progression,10,10,0,,,4d41fc1dc6c99688d3f37c22b6ae2e460a8da99a285902b8c14e1d11249053d0
+-1,учебный пример: diabetes + избыточные признаки,442,10,3,1,,,0.0,0.0,False,реальные данные,,example_collinear.csv,disease_progression,14,14,0,,404,dfb200e5da0a5a39a7c0c98d7d057a645016c53c2e8f0e4a33e4a83198d772f2
+1,"линейная зависимость, слабый шум",520,6,2,2,0.1,12,0.0,0.0,False,linear,False,variant_01.csv,target,10,10,0,0.0,4101,a798711526b8f573a2969638991a2a71e7d9cabac6a3838dfd6eaeb6782ddafa
+2,умеренная корреляция признаков,560,7,4,3,0.55,16,0.0,0.0,False,linear,False,variant_02.csv,target,14,14,0,0.0,4102,db0b3c7e717ff4488c09601e3c466c769f6075eb0303fea5f3155fb70ad29fc5
+3,сильная мультиколлинеарность,500,6,8,2,0.9,14,0.0,0.0,False,linear,False,variant_03.csv,target,16,16,0,0.0,4103,302a1d50afebedb7b33e372456a23d99213c6ece06bd9f6309d2be46eb001e89
+4,"мало объектов, много признаков",360,8,10,18,0.75,22,0.0,0.0,False,linear,False,variant_04.csv,target,36,36,0,0.0,4104,e5029cf77fd967772f9cc3fba0211c4495c7a9805b66743983119198194d26fe
+5,разреженный сигнал и шумовые признаки,620,5,3,20,0.25,18,0.0,0.0,False,linear,False,variant_05.csv,target,28,28,0,0.0,4105,f1ff08e88dc6dfd2151a9fab7fdca19b12660c1b7edf3569ba65368032b15816
+6,линейная модель с пропусками,580,7,5,5,0.6,16,0.05,0.0,False,linear,False,variant_06.csv,target,17,17,0,0.0,4106,51abf1cfd22a855ba54bc35e09f9f05bc3c8b9a895358f7ddbed4974ae56cbf4
+7,повышенная доля пропусков,640,8,6,5,0.7,20,0.1,0.0,False,linear,False,variant_07.csv,target,19,19,0,0.0,4107,d464bb580f96d48737c5c48679a5167c00f4b8e38fa215d349391ec2363ca5ce
+8,выбросы в целевой переменной,540,6,4,4,0.45,14,0.0,0.04,False,linear,False,variant_08.csv,target,14,14,0,0.0,4108,d326d099b7cbc1786c40bf34c98010bb7de8b2f3d88b6a081d911a7b3a9c85ef
+9,пропуски и выбросы,600,7,5,6,0.65,18,0.06,0.03,False,linear,False,variant_09.csv,target,18,18,0,0.0,4109,4be04326f3935fe51d07c76b484e124510c0ed9d31ce6ca9ea637b1165befe2a
+10,гетероскедастичный шум,700,7,4,4,0.4,15,0.0,0.0,False,linear,True,variant_10.csv,target,15,15,0,0.0,4110,0957be556ee1e1769d776ff2c3dfdb0cb2ee65ae0912c6648ecdf3b2de319445
+11,слабое взаимодействие признаков,620,6,4,5,0.5,16,0.0,0.0,False,interaction,False,variant_11.csv,target,15,15,0,24.0,4111,5157415cc46e9762dd8fcbe929feba8ac619058a75d0e5627c915d1ece1cde84
+12,квадратичная составляющая,660,7,5,5,0.35,18,0.0,0.0,False,quadratic,False,variant_12.csv,target,17,17,0,20.0,4112,0e41c1b65cdb8d18614ad24dbda83cacbdb8feb468c35af98befa6f9968d566e
+13,насыщение отклика,640,6,4,6,0.55,16,0.0,0.0,False,saturation,False,variant_13.csv,target,16,16,0,32.0,4113,2b313e8e0c386c3683041012dc6154ffc28d5c43f802d803f4c951174a03f428
+14,категориальный групповой эффект,700,7,4,4,0.35,16,0.0,0.0,True,linear,False,variant_14.csv,target,17,15,2,0.0,4114,ee153ffc30e88aed5e5d4a2886a7cf334fea0d27c9fbaa7f91e1ee682bfb779d
+15,категории и пропуски,680,7,5,5,0.5,18,0.05,0.0,True,linear,False,variant_15.csv,target,19,17,2,0.0,4115,fd6491f4b58032a9b7d7e8569462aa7e0ef4be5bd08529c9ce2e0b620a630c9a
+16,категории и мультиколлинеарность,720,8,8,4,0.85,17,0.0,0.0,True,linear,False,variant_16.csv,target,22,20,2,0.0,4116,be0b15fd541f06cce3d2cd4581810f5db557b2ad4f92237ed30b9f644ad6a1a1
+17,высокая размерность,420,10,12,24,0.7,24,0.0,0.0,False,linear,False,variant_17.csv,target,46,46,0,0.0,4117,4f7225892f40f71a5caa82e8c779b6fb53158f95b2091fa8bf17db529e7b066b
+18,высокая размерность с пропусками,460,9,12,22,0.75,25,0.05,0.0,False,linear,False,variant_18.csv,target,43,43,0,0.0,4118,338c9afbf54fff049f968a5ec5bbba0e338d66a3d1405fd3bc1b9b6fb759c161
+19,низкий уровень сигнала,760,6,5,8,0.45,36,0.0,0.0,False,linear,False,variant_19.csv,target,19,19,0,0.0,4119,c0cd00cdfcc93fa480b97c32b40511706e01cfc1ff097456c2e03f0155e04130
+20,сильный сигнал и избыточность,580,8,10,3,0.82,10,0.0,0.0,False,linear,False,variant_20.csv,target,21,21,0,0.0,4120,ba3e0932ce88ae6eeb0750827ec35adea9be7ccb21f4a18c8717547c0260e820
+21,почти линейно зависимые признаки,520,5,12,3,0.95,13,0.0,0.0,False,linear,False,variant_21.csv,target,20,20,0,0.0,4121,0a56d91182984e4a3a6a1355473644593c3c8fce84ffea8b02d65daeabdb601a
+22,сбалансированная сложность,800,9,6,8,0.6,20,0.0,0.0,False,linear,False,variant_22.csv,target,23,23,0,0.0,4122,427cf9ed49f4984b7bab7dd8b8b42ba139b99c102d986512fa47a1ea5744110b
+23,"большая выборка, умеренный шум",1000,8,5,8,0.45,18,0.0,0.0,False,linear,False,variant_23.csv,target,21,21,0,0.0,4123,cd1924e525738111b2441d3b3d23a90d1bcf1b60475da8c084558ef08ba85d11
+24,большая выборка с категориями,960,8,5,7,0.5,19,0.0,0.0,True,linear,False,variant_24.csv,target,22,20,2,0.0,4124,1b08093412d7c18a0a52df219f82eade32ab0361c810e842f40d090f85365b38
+25,взаимодействие и выбросы,660,7,6,6,0.55,18,0.0,0.03,False,interaction,False,variant_25.csv,target,19,19,0,24.0,4125,998b5dd3f780144089c93ba7b50b50819bd407db530acc82c9e2188ed65c8171
+26,квадратичность и пропуски,700,7,5,7,0.5,20,0.06,0.0,False,quadratic,False,variant_26.csv,target,19,19,0,20.0,4126,1738729fac495d2251082776279b9509009d6f5a9278fa6b97c58fbe592438e9
+27,гетероскедастичность и категории,780,8,6,6,0.6,17,0.0,0.0,True,linear,True,variant_27.csv,target,22,20,2,0.0,4127,d593a265d897dc20238a1cdb7efa9f289846ddaa9dff67871034253c3d376636
+28,сильный шум и высокая корреляция,620,8,8,8,0.88,34,0.0,0.0,False,linear,False,variant_28.csv,target,24,24,0,0.0,4128,3f51f68621fcb45216ac7c6f93460c148bd69c78a799145bc2117c64a65df8d5
+29,разреженный сигнал с категориями,740,5,4,22,0.3,20,0.03,0.0,True,linear,False,variant_29.csv,target,33,31,2,0.0,4129,f3b7721e7e486ef39d1d96f9bcb3e202c99edd6ef5a54a724534c71a50471f2e
+30,комбинированная сложность,820,9,9,10,0.78,24,0.05,0.03,True,saturation,True,variant_30.csv,target,30,28,2,32.0,4130,5f391e34f7b01d3ef67514b5d8bdf1c2db6157e98a79f2584f7ab69cb45eedc8
