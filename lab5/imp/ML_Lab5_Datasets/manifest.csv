@@ -1,0 +1,33 @@
+variant,scenario,mechanism,file,n_samples,n_features,n_numeric,n_categorical,class_0,class_1,missing_cells,sha256
+1,"линейная граница, слабый шум",classification,variant_01.csv,560,14,14,0,282,278,0,ccb9afbd9d832e835ef3bb8bbf7bf0ac90ab63439b5d2b12ae2ec2c94c7aed38
+2,умеренная избыточность признаков,classification,variant_02.csv,620,18,18,0,307,313,0,809581d64f0b4a71688287c124a10839c2e8b0927037a2f21e0e550d948f0fa7
+3,сильная избыточность и корреляция,classification,variant_03.csv,600,24,24,0,295,305,0,00de4f51948d6f324e06943e0ac93d58b8faf7e6dbdc5b8ebbff4060b711a9a4
+4,много шумовых признаков,classification,variant_04.csv,650,32,32,0,323,327,0,9a7b7bd32b319d97062d2bc951b79d4d226e87370bd31c90fe620bfb32d3039c
+5,разреженный информативный сигнал,classification,variant_05.csv,720,38,38,0,363,357,0,c6f083b50619d888e49583e233ae449eefe6940b795756a4e7e60a9a13c5149c
+6,умеренный дисбаланс классов,classification,variant_06.csv,680,18,18,0,502,178,0,c0d08c8aa37f9a90a198802a98b6842d8842d017563df3ab3f8c4e038d531d30
+7,выраженный дисбаланс классов,classification,variant_07.csv,820,20,20,0,713,107,0,0bd69e7b428fad7ac3366440502f68d093ca2ee10b27d0107f199f925fe160b9
+8,шум в метках классов,classification,variant_08.csv,700,18,18,0,348,352,0,c93528e538dfa879da7cd5499fca28d94d3d64a85a3818ae168df4e73926b6fe
+9,сильный шум в метках,classification,variant_09.csv,760,20,20,0,389,371,0,e354f5b53afd1d32ed8021e487829f05228c9508b5d964bb9173d52bb3bdb9ec
+10,малая выборка и высокая размерность,classification,variant_10.csv,340,42,42,0,173,167,0,80a26467ee9c20b147ea9f799ce3a6dfffa996701196c175a42c7ec712856bbf
+11,XOR: совместная полезность признаков,xor,variant_11.csv,720,16,16,0,351,369,0,b7dfb1eb8550da5b2c16c9a2847f2878953d9844a6a8b1a9e4f28709a1e3e6ed
+12,две луны и шумовые признаки,moons,variant_12.csv,700,16,16,0,355,345,0,cd5996e86f4d0b6a083575f53d4a577bfae4a6d94fb4014057513430436d2a98
+13,концентрические окружности,circles,variant_13.csv,720,18,18,0,362,358,0,aa861acead262eef85aa18e16a554e195531569430de5eb2600711222bc08b3b
+14,конъюнктивное пороговое правило,rule,variant_14.csv,680,18,18,0,461,219,0,bf72d45a4d036fb432b36d47ef03078dc8bfbffc8dbb6ae0de1e8a216e230f7d
+15,иерархическое правило ветвления,hierarchy,variant_15.csv,720,20,20,0,423,297,0,cb71037c9fcc41c5bd096e04b51aca1e044c941bf357eb9bd2868a1633afe386
+16,числовые пропуски,classification,variant_16.csv,650,20,20,0,328,322,636,eaa77a4262b3a56c4e5c06a5bda52e1fe2779497d1b9da6b67fa3dc2bac7dfb2
+17,повышенная доля пропусков,classification,variant_17.csv,720,22,22,0,361,359,1601,9c4b2efc14d5c6013c62646d3de8da638b6798312bc73629de58b1ea4a03b449
+18,информативные категориальные признаки,classification,variant_18.csv,700,18,16,2,346,354,0,aa14b2c05289a13af5be69a7c3232ab67e970639cf31cc2709153c7936a9e6f1
+19,категории и пропуски,classification,variant_19.csv,760,21,18,3,378,382,937,2672f9b5fa6f82c1d058f7f62cfd3e0cbfbbdb7f4c483b54bcae11baba9d6743
+20,категории и сильная избыточность,classification,variant_20.csv,740,26,24,2,372,368,0,141fa20ac29f0aa96258e14db7615adb783e04253176be759c53f13317d82e55
+21,почти дублированные измерения,duplicates,variant_21.csv,620,28,28,0,313,307,0,288c3a3bd356f514957f3c558f8d2cdfe9c8ae30aa722e12d6403c7f0d98b653
+22,коррелированные блоки признаков,blocks,variant_22.csv,760,32,32,0,378,382,0,5cca019b1e90fb10e2ee9e5826d2492e444b1f2e1f22a72f6f4ef6335786b4f9
+23,слабый сигнал,classification,variant_23.csv,900,22,22,0,442,458,0,f60803835f27d1cafb4cf050b53b5e626591bd338c219789c676755bb3e1fd72
+24,сильный сигнал и небольшой шум,classification,variant_24.csv,620,18,18,0,308,312,0,137e62ba9e46bad25d0b65017e65d6089c75a6c1d7598336a75157d3cf819cee
+25,разные масштабы признаков,classification,variant_25.csv,700,20,20,0,350,350,0,7cde895f54806c0fff63e148b7430e593c1cd0a183043d1fee2f74c94bf1697b
+26,выбросы в числовых признаках,classification,variant_26.csv,720,20,20,0,356,364,0,a0705f03977e68fde621fa31cc04f42e406eaae9ad42941d194200fbe080f447
+27,кусочно-постоянная зависимость,piecewise,variant_27.csv,760,20,20,0,285,475,0,f56b378ad8ec6ba7d4449f6d33f664f7f2d4c4655444a9d9d170302071bf3be9
+28,шахматная нелинейная граница,checkerboard,variant_28.csv,820,18,18,0,408,412,0,744e0c3fc0078ea7c286694124440ae424b329535b6cb799fb550024401438a7
+29,"категории, дисбаланс и пропуски",classification,variant_29.csv,860,23,20,3,682,178,1019,fad3e280818377f7fae487f7c830b05d02fa8a31260e568f7d2c6395954ef978
+30,комбинированная сложность,combined,variant_30.csv,900,31,28,3,618,282,1676,68294d93f27b3d43bf267a1f007d19909760804e546a8042de507ea3f19236d5
+0,учебный синтетический пример,example,example_feature_selection.csv,760,20,19,1,392,368,133,ac92bb893a01e25f71cdfb2ef00c9df275474017e27bfabd0f27242cf93bc425
+0,дополнительный реальный пример,example,example_breast_cancer.csv,569,30,30,0,212,357,0,5e78808964c5fe947322e119d4dc73f3bffa9b43776cf0ec3604e024adcd8d10
