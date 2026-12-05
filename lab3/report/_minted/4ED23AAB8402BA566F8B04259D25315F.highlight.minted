@@ -1,0 +1,18 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{n}{distances} \PYG{o}{=} \PYG{n}{np}\PYG{o}{.}\PYG{n}{sqrt}\PYG{p}{(}\PYG{n}{np}\PYG{o}{.}\PYG{n}{sum}\PYG{p}{((}\PYG{n}{X\PYGZus{}train} \PYG{o}{\PYGZhy{}} \PYG{n}{query}\PYG{p}{)} \PYG{o}{**} \PYG{l+m+mi}{2}\PYG{p}{,} \PYG{n}{axis}\PYG{o}{=}\PYG{l+m+mi}{1}\PYG{p}{))}
+\PYG{n}{order} \PYG{o}{=} \PYG{n}{np}\PYG{o}{.}\PYG{n}{argsort}\PYG{p}{(}\PYG{n}{distances}\PYG{p}{,} \PYG{n}{kind}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}mergesort\PYGZdq{}}\PYG{p}{)[:}\PYG{n}{k}\PYG{p}{]}
+\PYG{n}{neighbor\PYGZus{}labels} \PYG{o}{=} \PYG{n}{y\PYGZus{}train}\PYG{p}{[}\PYG{n}{order}\PYG{p}{]}
+\PYG{n}{neighbor\PYGZus{}distances} \PYG{o}{=} \PYG{n}{distances}\PYG{p}{[}\PYG{n}{order}\PYG{p}{]}
+
+\PYG{k}{if} \PYG{n}{weighted} \PYG{o+ow}{and} \PYG{n}{np}\PYG{o}{.}\PYG{n}{any}\PYG{p}{(}\PYG{n}{neighbor\PYGZus{}distances} \PYG{o}{\PYGZlt{}=} \PYG{l+m+mf}{1e\PYGZhy{}12}\PYG{p}{):}
+    \PYG{n}{weights} \PYG{o}{=} \PYG{p}{(}\PYG{n}{neighbor\PYGZus{}distances} \PYG{o}{\PYGZlt{}=} \PYG{l+m+mf}{1e\PYGZhy{}12}\PYG{p}{)}\PYG{o}{.}\PYG{n}{astype}\PYG{p}{(}\PYG{n+nb}{float}\PYG{p}{)}
+\PYG{k}{elif} \PYG{n}{weighted}\PYG{p}{:}
+    \PYG{n}{weights} \PYG{o}{=} \PYG{l+m+mf}{1.0} \PYG{o}{/} \PYG{n}{neighbor\PYGZus{}distances}
+\PYG{k}{else}\PYG{p}{:}
+    \PYG{n}{weights} \PYG{o}{=} \PYG{n}{np}\PYG{o}{.}\PYG{n}{ones}\PYG{p}{(}\PYG{n}{k}\PYG{p}{,} \PYG{n}{dtype}\PYG{o}{=}\PYG{n+nb}{float}\PYG{p}{)}
+
+\PYG{n}{scores} \PYG{o}{=} \PYG{p}{\PYGZob{}\PYGZcb{}}
+\PYG{k}{for} \PYG{n}{label}\PYG{p}{,} \PYG{n}{weight} \PYG{o+ow}{in} \PYG{n+nb}{zip}\PYG{p}{(}\PYG{n}{neighbor\PYGZus{}labels}\PYG{p}{,} \PYG{n}{weights}\PYG{p}{):}
+    \PYG{n}{scores}\PYG{p}{[}\PYG{n}{label}\PYG{p}{]} \PYG{o}{=} \PYG{n}{scores}\PYG{o}{.}\PYG{n}{get}\PYG{p}{(}\PYG{n}{label}\PYG{p}{,} \PYG{l+m+mf}{0.0}\PYG{p}{)} \PYG{o}{+} \PYG{n+nb}{float}\PYG{p}{(}\PYG{n}{weight}\PYG{p}{)}
+\PYG{n}{predictions}\PYG{o}{.}\PYG{n}{append}\PYG{p}{(}\PYG{n+nb}{max}\PYG{p}{(}\PYG{n+nb}{sorted}\PYG{p}{(}\PYG{n}{scores}\PYG{p}{),} \PYG{n}{key}\PYG{o}{=}\PYG{n}{scores}\PYG{o}{.}\PYG{n}{get}\PYG{p}{))}
+\end{MintedVerbatim}

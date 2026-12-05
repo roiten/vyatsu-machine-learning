@@ -1,0 +1,17 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{n}{knn\PYGZus{}variant\PYGZus{}pipeline} \PYG{o}{=} \PYG{n}{Pipeline}\PYG{p}{([}
+    \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}preprocess\PYGZdq{}}\PYG{p}{,} \PYG{n}{clone}\PYG{p}{(}\PYG{n}{preprocessor}\PYG{p}{)),}
+    \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}model\PYGZdq{}}\PYG{p}{,} \PYG{n}{KNeighborsClassifier}\PYG{p}{()),}
+\PYG{p}{])}
+\PYG{n}{knn\PYGZus{}variant\PYGZus{}grid} \PYG{o}{=} \PYG{p}{\PYGZob{}}
+    \PYG{l+s+s2}{\PYGZdq{}model\PYGZus{}\PYGZus{}n\PYGZus{}neighbors\PYGZdq{}}\PYG{p}{:} \PYG{p}{[}\PYG{l+m+mi}{1}\PYG{p}{,} \PYG{l+m+mi}{3}\PYG{p}{,} \PYG{l+m+mi}{5}\PYG{p}{,} \PYG{l+m+mi}{7}\PYG{p}{,} \PYG{l+m+mi}{11}\PYG{p}{,} \PYG{l+m+mi}{15}\PYG{p}{,} \PYG{l+m+mi}{21}\PYG{p}{,} \PYG{l+m+mi}{31}\PYG{p}{],}
+    \PYG{l+s+s2}{\PYGZdq{}model\PYGZus{}\PYGZus{}weights\PYGZdq{}}\PYG{p}{:} \PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}uniform\PYGZdq{}}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}distance\PYGZdq{}}\PYG{p}{],}
+    \PYG{l+s+s2}{\PYGZdq{}model\PYGZus{}\PYGZus{}p\PYGZdq{}}\PYG{p}{:} \PYG{p}{[}\PYG{l+m+mi}{1}\PYG{p}{,} \PYG{l+m+mi}{2}\PYG{p}{],}
+\PYG{p}{\PYGZcb{}}
+\PYG{n}{knn\PYGZus{}search\PYGZus{}v} \PYG{o}{=} \PYG{n}{GridSearchCV}\PYG{p}{(}
+    \PYG{n}{knn\PYGZus{}variant\PYGZus{}pipeline}\PYG{p}{,} \PYG{n}{knn\PYGZus{}variant\PYGZus{}grid}\PYG{p}{,}
+    \PYG{n}{scoring}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}f1\PYGZus{}macro\PYGZdq{}}\PYG{p}{,} \PYG{n}{cv}\PYG{o}{=}\PYG{n}{variant\PYGZus{}cv}\PYG{p}{,}
+    \PYG{n}{n\PYGZus{}jobs}\PYG{o}{=\PYGZhy{}}\PYG{l+m+mi}{1}\PYG{p}{,} \PYG{n}{refit}\PYG{o}{=}\PYG{k+kc}{True}\PYG{p}{,} \PYG{n}{return\PYGZus{}train\PYGZus{}score}\PYG{o}{=}\PYG{k+kc}{True}\PYG{p}{,}
+\PYG{p}{)}
+\PYG{n}{knn\PYGZus{}search\PYGZus{}v}\PYG{o}{.}\PYG{n}{fit}\PYG{p}{(}\PYG{n}{X\PYGZus{}train\PYGZus{}v}\PYG{p}{,} \PYG{n}{y\PYGZus{}train\PYGZus{}v}\PYG{p}{)}
+\end{MintedVerbatim}
