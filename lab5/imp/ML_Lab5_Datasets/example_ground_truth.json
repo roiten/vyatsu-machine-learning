@@ -1,0 +1,30 @@
+{
+  "core_informative_features": [
+    "signal_linear",
+    "signal_threshold",
+    "signal_interaction_a",
+    "signal_interaction_b",
+    "signal_smooth",
+    "segment"
+  ],
+  "redundant_proxies": [
+    "redundant_linear",
+    "redundant_threshold"
+  ],
+  "noise_features": [
+    "noise_01",
+    "noise_02",
+    "noise_03",
+    "noise_04",
+    "noise_05",
+    "noise_06",
+    "noise_07",
+    "noise_08",
+    "noise_09",
+    "noise_10",
+    "noise_11",
+    "noise_12"
+  ],
+  "generation_seed": 20260830,
+  "note": "Ground truth is supplied only for the worked example, not for individual variants."
+}
