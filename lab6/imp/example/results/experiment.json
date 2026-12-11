@@ -1,0 +1,32 @@
+{
+  "dataset": "data\\ML_Lab6_Datasets\\example_ensemble.csv",
+  "sha256": "c2760d1cd10242cd8ab1e953a65b344b6e6f7c84b973cf9529e048136dc65879",
+  "seed": 42,
+  "versions": {
+    "python": "3.14.8",
+    "numpy": "2.5.3",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.9.1"
+  },
+  "split": {
+    "train": 540,
+    "valid": 180,
+    "test": 180
+  },
+  "decision": {
+    "selected_model": "stacking",
+    "primary_metric": "roc_auc",
+    "validation_primary": 0.835782195332757,
+    "tie_tolerance": 0.005,
+    "selection_rule": "max roc_auc; within tolerance choose min log loss"
+  },
+  "test_metrics": {
+    "accuracy": 0.7444444444444445,
+    "balanced_accuracy": 0.7450592885375493,
+    "f1": 0.7415730337078652,
+    "roc_auc": 0.8427618577075099,
+    "log_loss": 0.4943099223476995,
+    "brier": 0.16193882123116016
+  },
+  "final_fit_seconds": 2.293541399994865
+}

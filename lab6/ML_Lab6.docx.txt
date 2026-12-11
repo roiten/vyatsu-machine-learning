@@ -1,0 +1,1774 @@
+﻿МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ
+РОССИЙСКОЙ ФЕДЕРАЦИИ
+ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ
+БЮДЖЕТНОЕ ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ
+ВЫСШЕГО ОБРАЗОВАНИЯ
+ВЯТСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ
+
+
+Институт математики и информационных систем
+Центр образовательных программ топ-уровня в сфере искусственного интеллекта
+
+
+
+
+
+
+
+
+
+
+Методические указания к лабораторной работе по дисциплине:
+«Основы машинного обучения»
+
+
+Лабораторная работа № 6
+ «Ансамбли моделей: бэггинг, случайный лес, бустинг и стэкинг»
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Киров - 2026
+________________
+
+
+СОДЕРЖАНИЕ
+1. Общая характеристика лабораторной работы
+2. Цель и планируемые результаты
+3. Необходимые теоретические сведения
+4. Программное обеспечение и воспроизводимость
+5. Исходные данные и варианты
+6. Подготовка к выполнению работы
+7. Пример выполнения работы
+8. Задание по индивидуальному варианту
+9. Контрольные вопросы
+10. Требования к отчёту
+11. Критерии оценивания
+12. Существенные ошибки и основания для доработки
+13. Дополнительное задание
+Приложение А. Таблица вариантов
+Приложение Б. Минимальный шаблон отчёта
+________________
+
+
+1. Общая характеристика лабораторной работы
+Тема
+Построение, настройка и сравнение ансамблей классификаторов: голосования, бэггинга, случайного леса, адаптивного и градиентного бустинга, а также стэкинга с метапризнаками, полученными только по out-of-fold-прогнозам.
+В работе исследуются две причины улучшения качества ансамбля: уменьшение дисперсии за счёт усреднения разнообразных моделей и последовательное исправление ошибок слабыми алгоритмами. Отдельное внимание уделяется честному сравнению, диагностике разнообразия и защите от утечки данных.
+Тип задачи
+Основная задача — бинарная классификация табличных объектов. Варианты различаются формой границы классов, числом признаков, балансом, шумом, пропусками, категориальными признаками и локальными режимами данных.
+Сквозная схема работы
+1.  Загрузить локальный CSV своего варианта и проверить его целостность;
+2.  До обучаемых преобразований зафиксировать разбиение train, validation и test;
+3.  Выбрать основную метрику и построить DummyClassifier;
+4.  Обучить разнообразные базовые модели на одинаковых данных и CV-фолдах;
+5.  Сравнить жёсткое и мягкое голосование;
+6.  Исследовать бэггинг, размер bootstrap-выборки и OOB-оценку;
+7.  Настроить случайный лес и изучить влияние числа деревьев и max_features;
+8.  Оценить permutation importance на отложенных данных;
+9.  Настроить AdaBoost и градиентный бустинг;
+10. Исследовать компромисс learning_rate и n_estimators;
+11. Оценить разнообразие ошибок кандидатов;
+12. Построить стэкинг только по out-of-fold-метапризнакам;
+13. Выбрать модель по validation, зафиксировать решение и один раз применить test;
+14. Проанализировать ошибки, устойчивость и вычислительную стоимость.
+Ключевое ограничение. Стэкинг нельзя обучать на прогнозах моделей для тех же объектов, на которых эти модели были подогнаны. Метамодель должна получать out-of-fold-прогнозы, а preprocessing каждого базового алгоритма должен обучаться внутри фолда.
+2. Цель и планируемые результаты
+Цель работы
+Освоить основные способы ансамблирования, научиться объяснять источник их преимущества, корректно оценивать OOB- и CV-качество, строить стэкинг без утечки данных и выбирать итоговую модель по воспроизводимому протоколу.
+Планируемые результаты
+После выполнения работы студент должен уметь:
+* объяснять роль разнообразия базовых алгоритмов в ансамбле;
+* различать смещение, дисперсию и корреляцию ошибок;
+* строить жёсткое и мягкое голосование и выбирать веса без обращения к test;
+* описывать bootstrap и оценивать ожидаемую долю уникальных объектов;
+* применять BaggingClassifier и интерпретировать OOB-оценку;
+* объяснять дополнительные источники случайности в случайном лесе;
+* настраивать n_estimators, max_features, max_depth и min_samples_leaf;
+* отличать impurity-based importance от permutation importance;
+* объяснять идею AdaBoost, веса объектов и отступ классификации;
+* объяснять градиентный бустинг как движение вдоль антиградиента функции потерь;
+* согласовывать learning_rate и число итераций бустинга;
+* строить кривую качества по staged-прогнозам;
+* измерять попарное несогласие и корреляцию ошибок базовых моделей;
+* получать OOF-метапризнаки и обучать метамодель только на них;
+* сравнивать качество, стабильность и вычислительную стоимость ансамблей;
+* проводить единственную финальную test-оценку после фиксации решения;
+* формулировать выводы с численными подтверждениями.
+3. Необходимые теоретические сведения
+Понятие ансамбля
+Ансамбль объединяет прогнозы M базовых алгоритмов b₁(x), …, bM(x). Для бинарной классификации можно усреднять оценки вероятности положительного класса и затем применять порог, либо выбирать класс большинством голосов.
+p̂(x) = (1/M) Σi₌₁ᴹ p̂i(x),     a(x) = I[p̂(x) ≥ τ]
+Ансамблирование не гарантирует улучшения: одинаковые модели, допускающие одинаковые ошибки, почти не компенсируют друг друга. Поэтому необходимо оценивать не только точность компонентов, но и различие их ошибок.
+Смещение, дисперсия и корреляция ошибок
+Для M оценок с одинаковой дисперсией σ² и средней попарной корреляцией ρ дисперсия их среднего приближённо равна выражению ниже. При малой ρ она уменьшается почти в M раз; при ρ, близкой к единице, усреднение малоэффективно.
+Var(p̂ср) = σ² [ ρ + (1 − ρ) / M ]
+Глубокие деревья имеют низкое смещение, но высокую дисперсию. Бэггинг и случайный лес прежде всего уменьшают дисперсию. Бустинг, напротив, может последовательно уменьшать смещение, но при чрезмерной сложности становится чувствительным к шуму.
+Жёсткое и мягкое голосование
+Таблица 1 — Способы голосования
+Способ
+	Что объединяется
+	Условие применения
+	Риск
+	Жёсткое
+	Метки классов.
+	Вероятности недоступны или несопоставимы.
+	Теряется уверенность моделей.
+	Мягкое
+	Вероятности классов.
+	Вероятности разумно откалиброваны.
+	Переуверенная модель может доминировать.
+	Взвешенное
+	Голоса или вероятности с весами.
+	Веса выбраны по CV/validation.
+	Подбор по test создаёт утечку.
+	
+
+Bootstrap и бэггинг
+Bootstrap-выборка размера n строится случайным выбором n объектов с возвращением. Вероятность того, что конкретный объект ни разу не попадёт в выборку, стремится к e⁻¹. Поэтому одна bootstrap-выборка содержит около 63,2 % уникальных объектов, а около 36,8 % остаются out-of-bag.
+P(объект не выбран) = (1 − 1/n)ⁿ → e⁻¹ ≈ 0,368
+В бэггинге M моделей обучаются независимо на bootstrap-выборках, после чего их прогнозы усредняются. Параметры max_samples и max_features регулируют объём данных и подпространство признаков, доступные отдельной модели.
+Out-of-bag-оценка
+Для объекта i агрегируются только прогнозы тех моделей, в bootstrap-выборки которых он не вошёл. OOB-оценка позволяет получить внутренний контроль без отдельного validation, но не отменяет единый внешний протокол сравнения. При малом числе деревьев часть объектов может получить слишком мало OOB-прогнозов.
+QOOB = (1/n) Σᵢ L( yᵢ, aggregate{ bm(xᵢ) : i ∉ Sm } )
+Случайный лес
+Случайный лес сочетает bootstrap объектов со случайным подмножеством признаков при поиске каждого разбиения дерева. Ограничение max_features снижает корреляцию деревьев, хотя отдельное дерево может стать слабее. Число деревьев обычно уменьшает разброс оценки, но увеличивает время и память.
+Таблица 2 — Основные параметры случайного леса
+Параметр
+	Смысл
+	Типичный эффект
+	n_estimators
+	Число деревьев.
+	Стабилизация качества; рост времени.
+	max_features
+	Кандидаты на каждом разбиении.
+	Меньше — выше разнообразие, возможен рост смещения.
+	max_depth
+	Максимальная глубина.
+	Ограничивает сложность компонентов.
+	min_samples_leaf
+	Минимальный размер листа.
+	Сглаживает границу и вероятности.
+	class_weight
+	Веса классов.
+	Меняет цену ошибок при дисбалансе.
+	
+
+Важность признаков
+Impurity-based importance суммирует уменьшение критерия в узлах, где использован признак. Она вычисляется быстро, но может завышать роль признаков с большим числом возможных разбиений и распределять важность между коррелированными переменными. Permutation importance измеряет падение внешней метрики после перемешивания одного признака на validation или test.
+PIⱼ = Q(Xvalid) − Q(permuteⱼ(Xvalid))
+Интерпретация. Ни один из видов важности не доказывает причинное влияние. Высокая важность означает полезность признака для конкретной модели при данном распределении.
+AdaBoost
+AdaBoost последовательно обучает слабые классификаторы. После каждой итерации веса ошибочно классифицированных объектов увеличиваются. Качество компонента определяет его вес αm в итоговой взвешенной сумме.
+αm = 1/2 · ln[(1 − err) / err]
+wᵢ ← wᵢ · exp[−αm yᵢ bm(xᵢ)],     Σᵢ wᵢ = 1
+Слишком высокий learning_rate усиливает каждый шаг, а большое число слабых моделей повышает способность подгонять трудные объекты. Ошибочные метки и выбросы могут получать возрастающий вес, поэтому динамику validation-метрики необходимо контролировать.
+Градиентный бустинг
+Градиентный бустинг строит аддитивную модель. На шаге m новый базовый алгоритм приближает антиградиент функции потерь по текущим прогнозам, после чего добавляется с коэффициентом learning_rate.
+Fm(x) = Fm₋₁(x) + η · bm(x)
+bm ≈ − ∂L(y, F(x)) / ∂F |F=Fm₋₁
+Малый η обычно требует большего n_estimators, но даёт более плавную траекторию. Параметр subsample < 1 создаёт стохастический бустинг и может уменьшить переобучение. Глубина дерева задаёт порядок взаимодействий, доступный одному шагу.
+Стэкинг и out-of-fold-метапризнаки
+В стэкинге прогнозы базовых моделей становятся признаками для метамодели. Для каждого train-объекта прогноз должен быть получен моделью, которая не обучалась на этом объекте. Для этого train разбивают на K фолдов и собирают out-of-fold (OOF) прогнозы. После обучения метамодели базовые алгоритмы переобучаются на всём train для прогнозирования новых объектов.
+zᵢ = [p̂₁⁽−fold(i)⁾(xᵢ), …, p̂M⁽−fold(i)⁾(xᵢ)]
+g* = arg min_g Σᵢ L(yᵢ, g(zᵢ))
+Недопустимая схема. Если базовую модель обучить на всём train и её же прогнозы для train передать метамодели, метапризнаки будут оптимистичными. Такая схема называется утечкой целевой информации и не является корректным стэкингом.
+Разнообразие ошибок
+Простейшая мера — доля объектов, на которых две модели дают разные метки. Дополнительно можно вычислить корреляцию индикаторов ошибки. Высокое разнообразие полезно только при приемлемом качестве компонентов: случайные и систематически неверные модели не становятся полезными автоматически.
+disagreement(a, b) = (1/n) Σᵢ I[a(xᵢ) ≠ b(xᵢ)]
+Метрики бинарной классификации
+Таблица 3 — Метрики ансамблей
+Метрика
+	Что отражает
+	Практическое замечание
+	ROC-AUC
+	Ранжирование положительных объектов.
+	Не требует фиксированного порога.
+	Balanced accuracy
+	Среднее recall двух классов.
+	Полезна при дисбалансе.
+	F1
+	Баланс precision и recall положительного класса.
+	Зависит от порога.
+	Log loss
+	Качество вероятностных прогнозов.
+	Сильно штрафует уверенные ошибки.
+	Brier score
+	Среднюю квадратичную ошибку вероятности.
+	Меньше — лучше.
+	
+
+Экспериментальный протокол
+1. один раз выделить test и исключить его из всех решений;
+2. на train выполнить CV-настройку каждого семейства на одинаковых фолдах;
+3. на validation сравнить только заранее выбранные метрики и ресурсы;
+4. для стэкинга получить метапризнаки внутри CV, включая preprocessing;
+5. зафиксировать предиктивного лидера до обращения к test;
+6. переобучить выбранную конфигурацию на train + validation;
+7. один раз вычислить test-метрики и после этого не менять модель.
+4. Программное обеспечение и воспроизводимость
+Программная среда
+* Python;
+* JupyterLab или Jupyter Notebook;
+* NumPy и pandas для вычислений и таблиц;
+* Matplotlib и seaborn для визуализации;
+* scikit-learn;
+* joblib для сохранения финальной модели при необходимости.
+Если в установленной версии scikit-learn используется старое имя base_estimator, его следует заменить на estimator после обновления среды. В листингах применён актуальный интерфейс scikit-learn 1.8.
+Официальная документация
+1.  Руководство по ансамблевым методам: https://scikit-learn.org/stable/modules/ensemble.html
+2.  Справочник sklearn.ensemble: https://scikit-learn.org/stable/api/sklearn.ensemble.html
+3.  Перестановочная важность признаков: https://scikit-learn.org/stable/modules/permutation_importance.html
+Фиксация эксперимента
+* записать версии Python и библиотек;
+* использовать единый SEED для разбиений, CV и стохастических моделей;
+* сохранить номер варианта, имя файла и SHA-256;
+* фиксировать основную метрику и правило выбора до запуска поиска;
+* сохранять параметры, время обучения и validation-результаты кандидатов;
+* проверять notebook командой Restart Kernel → Run All;
+* использовать относительные пути, не зависящие от компьютера пользователя.
+5. Исходные данные и варианты
+Состав архива
+Архив ML_Lab6_Datasets.zip содержит учебный файл example_ensemble.csv, 30 индивидуальных CSV, manifest.csv с контрольными суммами, generation_specs.json с параметрами генерации и README.md. После распаковки все файлы доступны локально; сетевое соединение для выполнения не требуется.
+Идентификатор объекта. Столбец object_id нужен для сопоставления ошибок с исходными строками. Его следует сохранить отдельно, но исключить из матрицы признаков вместе с target.
+Сценарии вариантов
+Сценарии охватывают линейные и нелинейные границы, взаимодействия, разреженный и распределённый сигнал, избыточность, шумовые признаки, дисбаланс, ошибки в метках, выбросы, пропуски, категории и локальные режимы. Название сценария задаёт предмет исследования, но не определяет победителя.
+Карточка данных
+Таблица 4 — Карточка исходного набора
+Поле
+	Что записать
+	Вариант и файл
+	Номер, имя CSV, SHA-256.
+	Размер
+	Число объектов и признаков после исключения id и target.
+	Типы
+	Числовые и категориальные признаки.
+	Целевая переменная
+	Названия классов и их частоты.
+	Пропуски
+	Количество и доля по столбцам.
+	Особенности
+	Дисбаланс, выбросы, корреляции, высокая размерность.
+	Основная метрика
+	ROC-AUC по умолчанию либо обоснованная замена.
+	
+
+6. Подготовка к выполнению работы
+Организация каталога
+* создать каталог lab06 с подпапками data, notebooks, figures и results;
+* распаковать ML_Lab6_Datasets.zip и скопировать CSV варианта в data;
+* создать notebook lab06_variant_XX.ipynb;
+* записать SEED, относительный путь и основную метрику в первой ячейке;
+* не изменять исходный CSV; производные таблицы сохранять в results.
+Предварительные решения
+1. определить, какой класс считается положительным;
+2. выбрать основную и дополнительные метрики;
+3. зафиксировать пропорции train/validation/test;
+4. зафиксировать K и разбиения StratifiedKFold;
+5. определить допустимый вычислительный бюджет поиска;
+6. записать правило выбора при близких результатах;
+7. решить, какие базовые модели обеспечат различие предположений.
+Входной самоконтроль
+* почему усреднение одинаковых ошибок не улучшает модель;
+* чем bootstrap отличается от разбиения без возвращения;
+* почему OOB не должен вычисляться для bootstrap=False;
+* каким образом max_features влияет на корреляцию деревьев;
+* чем AdaBoost отличается от градиентного бустинга;
+* почему train-прогнозы нельзя использовать как признаки метамодели;
+* когда вероятности требуется калибровать перед мягким голосованием;
+* почему test нельзя использовать для выбора числа деревьев.
+7. Пример выполнения работы
+Постановка учебного примера
+В примере используется локальный файл example_ensemble.csv. В нём есть линейный сигнал, пороги, взаимодействие двух признаков, гладкая нелинейность, категориальный режим, избыточные и шумовые переменные, а также пропуски. Такой набор позволяет увидеть различия линейных моделей, деревьев и ансамблей.
+Основная метрика — ROC-AUC. Дополнительно вычисляются balanced accuracy, F1, log loss и Brier score. Test выделяется до анализа и используется только после фиксации победителя по train/CV и validation.
+Адаптация к варианту. Выполняйте листинги 1–20 последовательно в новом notebook. В листинге 1 замените example_ensemble.csv на variant_XX.csv и до обучения выберите PRIMARY_METRIC: roc_auc, balanced_accuracy или f1. Во всём примере эти метрики максимизируются. Порог близости результатов задайте заранее. Диапазоны поиска изменяйте с учётом варианта до просмотра validation-кривых. В качестве итоговой модели пример выбирает кандидата с вероятностным прогнозом; hard voting сравнивается отдельно по меткам.
+Создание окружения
+Создайте каталог lab06, распакуйте архив в подпапку data и откройте новый notebook. Установку библиотек выполняйте в терминале, а не внутри итогового отчёта. Все последующие листинги размещаются в notebook по порядку.
+Импорт и фиксация конфигурации
+Листинг 1 — Импорт библиотек, seed и параметры эксперимента
+# Базовые модули: пути, контрольная сумма, версии и измерение времени.
+from pathlib import Path
+import hashlib
+import json
+import platform
+import time
+ 
+import joblib
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+import sklearn
+ 
+from sklearn.base import clone
+from sklearn.compose import ColumnTransformer
+from sklearn.dummy import DummyClassifier
+from sklearn.ensemble import (
+    AdaBoostClassifier,
+    BaggingClassifier,
+    GradientBoostingClassifier,
+    RandomForestClassifier,
+    StackingClassifier,
+    VotingClassifier,
+)
+from sklearn.impute import SimpleImputer
+from sklearn.inspection import permutation_importance
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    balanced_accuracy_score,
+    brier_score_loss,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+    log_loss,
+    roc_auc_score,
+)
+from sklearn.model_selection import (
+    GridSearchCV,
+    StratifiedKFold,
+    cross_val_predict,
+    cross_validate,
+    train_test_split,
+)
+from sklearn.naive_bayes import GaussianNB
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.tree import DecisionTreeClassifier
+ 
+# Одна константа управляет всеми стохастическими операциями примера.
+SEED = 42
+np.random.seed(SEED)
+ 
+# Пути относительны корня лабораторной работы.
+DATA_PATH = Path("data") / "ML_Lab6_Datasets" / "example_ensemble.csv"
+RESULTS_DIR = Path("results")
+FIGURES_DIR = Path("figures")
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+ 
+# Метрика и схема CV задаются до сравнения моделей.
+PRIMARY_METRIC = "roc_auc"
+CV = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+TIE_TOLERANCE = 0.005
+if PRIMARY_METRIC not in {"roc_auc", "balanced_accuracy", "f1"}:
+    raise ValueError("Выберите roc_auc, balanced_accuracy или f1")
+ 
+versions = {
+    "python": platform.python_version(),
+    "numpy": np.__version__,
+    "pandas": pd.__version__,
+    "scikit_learn": sklearn.__version__,
+}
+print(versions)
+
+
+Загрузка и проверка данных
+Листинг 2 — Загрузка CSV, SHA-256 и карточка данных
+def sha256_file(path):
+    """Вычислить контрольную сумму, не загружая весь файл в память."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as source:
+        for chunk in iter(lambda: source.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+ 
+ 
+# Сверяем файл с конкретной строкой manifest, а не только печатаем хеш.
+manifest = pd.read_csv(DATA_PATH.parent / "manifest.csv")
+manifest_row = manifest.loc[manifest["file"] == DATA_PATH.name]
+if len(manifest_row) != 1:
+    raise ValueError("В manifest должна быть ровно одна строка для CSV")
+actual_sha256 = sha256_file(DATA_PATH)
+if actual_sha256 != manifest_row.iloc[0]["sha256"]:
+    raise ValueError("SHA-256 файла не совпадает с manifest.csv")
+data = pd.read_csv(DATA_PATH)
+required = {"object_id", "target"}
+missing_required = required.difference(data.columns)
+if missing_required:
+    raise ValueError(f"Нет обязательных столбцов: {missing_required}")
+ 
+# Идентификаторы сохраняем для анализа ошибок, но не используем как признаки.
+object_ids = data["object_id"].copy()
+y = data["target"].astype(int).copy()
+X = data.drop(columns=["object_id", "target"]).copy()
+ 
+# Ранняя проверка предотвращает незаметное изменение постановки задачи.
+if y.isna().any() or set(y.unique()) != {0, 1}:
+    raise ValueError("В примере target должен содержать классы 0 и 1 без пропусков")
+if object_ids.duplicated().any():
+    raise ValueError("object_id должен быть уникальным")
+ 
+numeric_columns = list(X.select_dtypes(include="number").columns)
+categorical_columns = list(X.select_dtypes(exclude="number").columns)
+ 
+card = {
+    "sha256": actual_sha256,
+    "objects": len(X),
+    "features": X.shape[1],
+    "numeric": len(numeric_columns),
+    "categorical": len(categorical_columns),
+    "missing_cells": int(X.isna().sum().sum()),
+    "class_counts": y.value_counts().sort_index().to_dict(),
+}
+print(pd.Series(card, name="value"))
+display(X.head())
+
+
+Фиксированное разбиение
+Вначале выделяется 20 % test. Оставшиеся 80 % делятся на train и validation в отношении 3:1, поэтому итоговые доли равны 60/20/20. Индексы нужны для синхронного разбиения признаков, целевой переменной и object_id.
+Листинг 3 — Стратифицированное разбиение train, validation и test
+all_indices = np.arange(len(X))
+ 
+# Test выделяем первым и после этой ячейки не используем до финального этапа.
+train_valid_idx, test_idx = train_test_split(
+    all_indices,
+    test_size=0.20,
+    stratify=y,
+    random_state=SEED,
+)
+ 
+# 25 % от train_valid соответствуют 20 % от исходного набора.
+train_idx, valid_idx = train_test_split(
+    train_valid_idx,
+    test_size=0.25,
+    stratify=y.iloc[train_valid_idx],
+    random_state=SEED,
+)
+ 
+X_train, y_train = X.iloc[train_idx].copy(), y.iloc[train_idx].copy()
+X_valid, y_valid = X.iloc[valid_idx].copy(), y.iloc[valid_idx].copy()
+X_test, y_test = X.iloc[test_idx].copy(), y.iloc[test_idx].copy()
+ 
+id_train = object_ids.iloc[train_idx].copy()
+id_valid = object_ids.iloc[valid_idx].copy()
+id_test = object_ids.iloc[test_idx].copy()
+ 
+split_table = pd.DataFrame({
+    "part": ["train", "validation", "test"],
+    "objects": [len(X_train), len(X_valid), len(X_test)],
+    "positive_share": [y_train.mean(), y_valid.mean(), y_test.mean()],
+})
+display(split_table)
+ 
+# Пересечение индексов означало бы критическую ошибку протокола.
+assert set(train_idx).isdisjoint(valid_idx)
+assert set(train_idx).isdisjoint(test_idx)
+assert set(valid_idx).isdisjoint(test_idx)
+
+
+Преобразование признаков
+ColumnTransformer определяет типы по train. Импутация, кодирование и масштабирование входят в Pipeline, поэтому при CV заново обучаются на каждом обучающем фолде. Dense-кодирование выбрано для совместимости со всеми ансамблями учебного примера.
+Листинг 4 — Фабрика preprocessing и полного Pipeline
+def make_preprocessor(frame):
+    """Создать преобразователь по типам столбцов обучающей части."""
+    numeric = list(frame.select_dtypes(include="number").columns)
+    categorical = list(frame.select_dtypes(exclude="number").columns)
+ 
+    numeric_pipeline = Pipeline([
+        # Медиана устойчива к единичным большим значениям.
+        ("imputer", SimpleImputer(strategy="median")),
+        # Масштабирование необходимо линейной модели; деревьям оно не мешает.
+        ("scaler", StandardScaler()),
+    ])
+ 
+    categorical_pipeline = Pipeline([
+        ("imputer", SimpleImputer(strategy="most_frequent")),
+        # Неизвестные validation/test-категории дают нулевой one-hot-вектор.
+        ("encoder", OneHotEncoder(
+            handle_unknown="ignore",
+            sparse_output=False,
+        )),
+    ])
+ 
+    return ColumnTransformer([
+        ("numeric", numeric_pipeline, numeric),
+        ("categorical", categorical_pipeline, categorical),
+    ], remainder="drop")
+ 
+ 
+def model_pipeline(estimator):
+    """Связать preprocessing и модель в единый объект scikit-learn."""
+    return Pipeline([
+        ("prep", make_preprocessor(X_train)),
+        ("model", estimator),
+    ])
+
+
+Единый набор метрик
+Листинг 5 — Функции вероятностного прогноза, метрик и CV
+def prediction_and_score(estimator, X_part):
+    """Вернуть метки и непрерывную оценку положительного класса."""
+    prediction = estimator.predict(X_part)
+    if hasattr(estimator, "predict_proba"):
+        score = estimator.predict_proba(X_part)[:, 1]
+    else:
+        # Для hard voting непрерывная оценка отсутствует.
+        score = None
+    return prediction, score
+ 
+ 
+def classification_metrics(y_true, prediction, score):
+    """Вычислить пороговые и вероятностные метрики в одном формате."""
+    result = {
+        "accuracy": accuracy_score(y_true, prediction),
+        "balanced_accuracy": balanced_accuracy_score(y_true, prediction),
+        "f1": f1_score(y_true, prediction, zero_division=0),
+    }
+    if score is None:
+        result.update({"roc_auc": np.nan, "log_loss": np.nan, "brier": np.nan})
+    else:
+        # score здесь — вероятность predict_proba, а не decision_function.
+        probability = np.clip(score, 1e-6, 1 - 1e-6)
+        result.update({
+            "roc_auc": roc_auc_score(y_true, score),
+            "log_loss": log_loss(y_true, probability),
+            "brier": brier_score_loss(y_true, probability),
+        })
+    return result
+ 
+ 
+def evaluate(estimator, X_part, y_part):
+    prediction, score = prediction_and_score(estimator, X_part)
+    return classification_metrics(y_part, prediction, score)
+ 
+ 
+SCORING = {
+    "roc_auc": "roc_auc",
+    "balanced_accuracy": "balanced_accuracy",
+    "f1": "f1",
+}
+ 
+ 
+def cv_report(estimator):
+    """Оценить кандидата на одних и тех же фолдах train."""
+    started = time.perf_counter()
+    result = cross_validate(
+        estimator,
+        X_train,
+        y_train,
+        cv=CV,
+        scoring=SCORING,
+        n_jobs=-1,
+        return_train_score=True,
+    )
+    elapsed = time.perf_counter() - started
+    return {
+        "cv_roc_auc_mean": result["test_roc_auc"].mean(),
+        "cv_roc_auc_std": result["test_roc_auc"].std(ddof=1),
+        "cv_balanced_accuracy": result["test_balanced_accuracy"].mean(),
+        "cv_f1": result["test_f1"].mean(),
+        "cv_train_roc_auc": result["train_roc_auc"].mean(),
+        "cv_seconds": elapsed,
+        "cv_primary_mean": result[f"test_{PRIMARY_METRIC}"].mean(),
+        "cv_primary_std": result[f"test_{PRIMARY_METRIC}"].std(ddof=0),
+        "cv_train_primary": result[f"train_{PRIMARY_METRIC}"].mean(),
+    }
+
+
+Чтение CV-таблиц. cv_primary_mean и cv_primary_std относятся к выбранной PRIMARY_METRIC. У настроенных ансамблей это результаты победившей конфигурации на фолдах поиска, поэтому они могут быть оптимистичны. Для сравнения семейств используется validation. fit_seconds измеряет один fit на всём train; cv_seconds и search_seconds отражают соответственно стоимость CV и полного поиска и не подменяют время одного обучения.
+Baseline и базовые модели
+Для дальнейшего сравнения создаются DummyClassifier, логистическая регрессия, одно дерево и наивный байесовский классификатор. Последние три различаются предположениями и поэтому могут давать полезное разнообразие.
+Листинг 6 — Обучение и единая регистрация кандидатов
+fitted_models = {}
+validation_rows = []
+ 
+ 
+def record_fitted(name, fitted, cv_summary=None):
+    """Сохранить validation-метрики уже обученного кандидата."""
+    validation = evaluate(fitted, X_valid, y_valid)
+    row = {"model": name, **validation}
+    if cv_summary is not None:
+        row.update(cv_summary)
+    fitted_models[name] = fitted
+    validation_rows.append(row)
+    return fitted
+ 
+ 
+def fit_and_record(name, estimator, run_cv=True):
+    """Оценить по CV, затем обучить на всём train и проверить validation."""
+    cv_summary = cv_report(estimator) if run_cv else None
+    fit_started = time.perf_counter()
+    fitted = clone(estimator).fit(X_train, y_train)
+    if cv_summary is None:
+        cv_summary = {}
+    cv_summary["fit_seconds"] = time.perf_counter() - fit_started
+    return record_fitted(name, fitted, cv_summary)
+ 
+ 
+base_candidates = {
+    "dummy": model_pipeline(DummyClassifier(strategy="prior")),
+    "logistic": model_pipeline(LogisticRegression(
+        C=1.0,
+        max_iter=3000,
+        random_state=SEED,
+    )),
+    "decision_tree": model_pipeline(DecisionTreeClassifier(
+        max_depth=6,
+        min_samples_leaf=8,
+        random_state=SEED,
+    )),
+    "naive_bayes": model_pipeline(GaussianNB()),
+}
+ 
+for name, estimator in base_candidates.items():
+    fit_and_record(name, estimator)
+ 
+base_table = pd.DataFrame(validation_rows).sort_values(
+    PRIMARY_METRIC,
+    ascending=False,
+)
+display(base_table.round(4))
+
+
+Жёсткое и мягкое голосование
+VotingClassifier получает исходную таблицу, а каждый компонент содержит собственный Pipeline. Это важно: при CV преобразования каждого компонента обучаются только по соответствующему train-фолду.
+Листинг 7 — Сравнение двух способов голосования
+def diverse_voters(voting):
+    """Создать новые экземпляры разнообразных базовых классификаторов."""
+    return VotingClassifier(
+        estimators=[
+            ("linear", model_pipeline(LogisticRegression(
+                C=1.0,
+                max_iter=3000,
+                random_state=SEED,
+            ))),
+            ("tree", model_pipeline(DecisionTreeClassifier(
+                max_depth=6,
+                min_samples_leaf=8,
+                random_state=SEED,
+            ))),
+            ("bayes", model_pipeline(GaussianNB())),
+        ],
+        voting=voting,
+        n_jobs=-1,
+    )
+ 
+ 
+# ROC-AUC нельзя вычислить для hard voting без непрерывной оценки, поэтому его
+# CV по вероятностному набору метрик намеренно не запускаем.
+hard_voting = fit_and_record(
+    "hard_voting",
+    diverse_voters("hard"),
+    run_cv=False,
+)
+soft_voting = fit_and_record("soft_voting", diverse_voters("soft"))
+ 
+# Для hard voting ROC-AUC, log loss и Brier не вычисляются: у него нет вероятностей.
+voting_table = pd.DataFrame(validation_rows).query(
+    "model in ['hard_voting', 'soft_voting']"
+)
+display(voting_table.round(4))
+
+
+Бэггинг и OOB-оценка
+Параметры бэггинга подбираются по CV на train. OOB-ROC-AUC вычисляется по oob_decision_function_ лучшей модели и сравнивается с validation только как диагностическая оценка. Предобработка в данном Pipeline обучена на всём train, поэтому CV остаётся основным внешним критерием.
+Листинг 8 — Настройка бэггинга и расчёт OOB-ROC-AUC
+bagging_pipeline = model_pipeline(BaggingClassifier(
+    estimator=DecisionTreeClassifier(
+        min_samples_leaf=3,
+        random_state=SEED,
+    ),
+    bootstrap=True,
+    oob_score=True,
+    random_state=SEED,
+    n_jobs=-1,
+))
+ 
+bagging_grid = GridSearchCV(
+    bagging_pipeline,
+    param_grid={
+        "model__n_estimators": [60, 120, 240],
+        "model__max_samples": [0.65, 0.85, 1.0],
+        "model__max_features": [0.75, 1.0],
+    },
+    scoring=PRIMARY_METRIC,
+    cv=CV,
+    n_jobs=-1,
+    refit=True,
+)
+ 
+started = time.perf_counter()
+bagging_grid.fit(X_train, y_train)
+bagging_seconds = time.perf_counter() - started
+bagging_best = bagging_grid.best_estimator_
+ 
+bagging_cv = {
+    "cv_primary_mean": bagging_grid.best_score_,
+    "cv_primary_std": bagging_grid.cv_results_["std_test_score"][
+        bagging_grid.best_index_
+    ],
+    "search_seconds": bagging_seconds,
+    "fit_seconds": bagging_grid.refit_time_,
+}
+record_fitted("bagging", bagging_best, bagging_cv)
+ 
+# Исключаем как NaN, так и строки без OOB-голосов.
+bag_model = bagging_best.named_steps["model"]
+oob_matrix = bag_model.oob_decision_function_
+oob_probability = oob_matrix[:, 1]
+valid_oob = np.isfinite(oob_matrix).all(axis=1) & (oob_matrix.sum(axis=1) > 0)
+oob_auc = (roc_auc_score(y_train.iloc[valid_oob], oob_probability[valid_oob])
+          if y_train.iloc[valid_oob].nunique() == 2 else np.nan)
+ 
+print("Доля объектов с OOB-прогнозом:", valid_oob.mean())
+print("Лучшие параметры:", bagging_grid.best_params_)
+print("OOB ROC-AUC:", round(oob_auc, 4))
+print("Validation ROC-AUC:", round(evaluate(
+    bagging_best,
+    X_valid,
+    y_valid,
+)["roc_auc"], 4))
+
+
+Число деревьев в случайном лесе
+Сначала исследуется стабилизация OOB- и validation-ROC-AUC при фиксированных остальных параметрах. Этот график является диагностикой, а окончательный набор параметров выбирается последующим GridSearchCV на train.
+Листинг 9 — Кривые OOB и validation для случайного леса
+forest_curve_rows = []
+ 
+for n_trees in [25, 50, 100, 200, 400]:
+    forest = model_pipeline(RandomForestClassifier(
+        n_estimators=n_trees,
+        max_features="sqrt",
+        min_samples_leaf=2,
+        bootstrap=True,
+        oob_score=True,
+        random_state=SEED,
+        n_jobs=-1,
+    ))
+    forest.fit(X_train, y_train)
+ 
+    # Извлекаем OOB-вероятность положительного класса из шага model.
+    forest_model = forest.named_steps["model"]
+    oob_matrix = forest_model.oob_decision_function_
+   oob_probability = oob_matrix[:, 1]
+    valid_mask = np.isfinite(oob_matrix).all(axis=1) & (oob_matrix.sum(axis=1) > 0)
+ 
+    forest_curve_rows.append({
+        "n_estimators": n_trees,
+        "oob_coverage": valid_mask.mean(),
+        "oob_roc_auc": roc_auc_score(
+            y_train.iloc[valid_mask],
+            oob_probability[valid_mask],
+        ) if y_train.iloc[valid_mask].nunique() == 2 else np.nan,
+        "validation_roc_auc": evaluate(
+            forest,
+            X_valid,
+            y_valid,
+        )["roc_auc"],
+    })
+ 
+forest_curve = pd.DataFrame(forest_curve_rows)
+display(forest_curve.round(4))
+ 
+ax = forest_curve.plot(
+    x="n_estimators",
+    y=["oob_roc_auc", "validation_roc_auc"],
+    marker="o",
+    figsize=(7, 4),
+)
+ax.set_ylabel("ROC-AUC")
+ax.set_title("Стабилизация качества случайного леса")
+ax.grid(alpha=0.25)
+plt.tight_layout()
+plt.savefig(FIGURES_DIR / "forest_convergence.png", dpi=160)
+plt.show()
+
+
+OOB-кривые показывают ROC-AUC как дополнительную диагностическую метрику независимо от основной. Сопоставляйте OOB и validation в одной метрике, учитывайте долю объектов с OOB-прогнозом. Предобработка леса, как и бэггинга, обучена на всём train; такая OOB-оценка не проверяет всю процедуру предобработки независимо. По validation-кривой не перенастраивайте сетку поиска.
+Настройка случайного леса
+Листинг 10 — CV-подбор глубины, размера листа и числа признаков
+forest_pipeline = model_pipeline(RandomForestClassifier(
+    n_estimators=240,
+    bootstrap=True,
+    oob_score=True,
+    random_state=SEED,
+    n_jobs=-1,
+))
+ 
+forest_grid = GridSearchCV(
+    forest_pipeline,
+    param_grid={
+        "model__max_features": ["sqrt", 0.5, 1.0],
+        "model__max_depth": [None, 6, 12],
+        "model__min_samples_leaf": [1, 3, 8],
+    },
+    scoring=PRIMARY_METRIC,
+    cv=CV,
+    n_jobs=-1,
+    refit=True,
+)
+ 
+started = time.perf_counter()
+forest_grid.fit(X_train, y_train)
+forest_seconds = time.perf_counter() - started
+forest_best = forest_grid.best_estimator_
+ 
+forest_cv = {
+    "cv_primary_mean": forest_grid.best_score_,
+    "cv_primary_std": forest_grid.cv_results_["std_test_score"][
+        forest_grid.best_index_
+    ],
+    "search_seconds": forest_seconds,
+    "fit_seconds": forest_grid.refit_time_,
+}
+record_fitted("random_forest", forest_best, forest_cv)
+ 
+print("Лучшие параметры:", forest_grid.best_params_)
+print("OOB accuracy:", round(
+    forest_best.named_steps["model"].oob_score_,
+    4,
+))
+
+
+Permutation importance
+Permutation importance вычисляется на validation для исходных столбцов и измеряет изменение выбранной основной метрики после перестановки значений. Важность служит интерпретации: после её просмотра не переотбирайте признаки по тому же validation. При коррелированных признаках эффект может распределяться между заменяющими друг друга столбцами.
+Листинг 11 — Внешняя перестановочная важность признаков
+importance = permutation_importance(
+    forest_best,
+    X_valid,
+    y_valid,
+    scoring=PRIMARY_METRIC,
+    n_repeats=20,
+    random_state=SEED,
+    n_jobs=-1,
+)
+ 
+importance_table = pd.DataFrame({
+    "feature": X_valid.columns,
+    "importance_mean": importance.importances_mean,
+    "importance_std": importance.importances_std,
+}).sort_values("importance_mean", ascending=False)
+ 
+display(importance_table.head(12).round(4))
+ 
+top = importance_table.head(12).sort_values("importance_mean")
+plt.figure(figsize=(7, 5))
+plt.barh(
+    top["feature"],
+    top["importance_mean"],
+    xerr=top["importance_std"],
+    color="0.55",
+)
+plt.xlabel(f"Падение validation {PRIMARY_METRIC}")
+plt.title("Permutation importance случайного леса")
+plt.tight_layout()
+plt.savefig(FIGURES_DIR / "forest_permutation_importance.png", dpi=160)
+plt.show()
+
+
+AdaBoost
+В качестве слабого компонента используется дерево глубины 1 или 2. Одновременно подбираются learning_rate и число итераций, поскольку усиление шага и длина последовательности взаимосвязаны.
+Листинг 12 — Настройка адаптивного бустинга
+adaboost_pipeline = model_pipeline(AdaBoostClassifier(
+    estimator=DecisionTreeClassifier(random_state=SEED),
+    random_state=SEED,
+))
+ 
+adaboost_grid = GridSearchCV(
+    adaboost_pipeline,
+    param_grid={
+        "model__estimator__max_depth": [1, 2],
+        "model__n_estimators": [60, 120, 240],
+        "model__learning_rate": [0.03, 0.10, 0.30],
+    },
+    scoring=PRIMARY_METRIC,
+    cv=CV,
+    n_jobs=-1,
+    refit=True,
+)
+ 
+started = time.perf_counter()
+adaboost_grid.fit(X_train, y_train)
+adaboost_seconds = time.perf_counter() - started
+adaboost_best = adaboost_grid.best_estimator_
+ 
+adaboost_cv = {
+    "cv_primary_mean": adaboost_grid.best_score_,
+    "cv_primary_std": adaboost_grid.cv_results_["std_test_score"][
+        adaboost_grid.best_index_
+    ],
+    "search_seconds": adaboost_seconds,
+    "fit_seconds": adaboost_grid.refit_time_,
+}
+record_fitted("adaboost", adaboost_best, adaboost_cv)
+print(adaboost_grid.best_params_)
+
+
+Градиентный бустинг и траектория качества
+GridSearchCV сравнивает глубину, learning_rate, subsample и число деревьев. После выбора строится staged-кривая log loss на train и validation. Её минимум — диагностическая точка, которая не заменяет число итераций, выбранное по CV. По этой кривой не перенастраивайте модель перед итоговым сравнением.
+Листинг 13 — Настройка градиентного бустинга
+gradient_pipeline = model_pipeline(GradientBoostingClassifier(
+    random_state=SEED,
+))
+ 
+gradient_grid = GridSearchCV(
+    gradient_pipeline,
+    param_grid={
+        "model__n_estimators": [80, 160, 260],
+        "model__learning_rate": [0.03, 0.08, 0.15],
+        "model__max_depth": [1, 2, 3],
+        "model__subsample": [0.75, 1.0],
+    },
+    scoring=PRIMARY_METRIC,
+    cv=CV,
+    n_jobs=-1,
+    refit=True,
+)
+ 
+started = time.perf_counter()
+gradient_grid.fit(X_train, y_train)
+gradient_seconds = time.perf_counter() - started
+gradient_best = gradient_grid.best_estimator_
+ 
+gradient_cv = {
+    "cv_primary_mean": gradient_grid.best_score_,
+    "cv_primary_std": gradient_grid.cv_results_["std_test_score"][
+        gradient_grid.best_index_
+    ],
+    "search_seconds": gradient_seconds,
+    "fit_seconds": gradient_grid.refit_time_,
+}
+record_fitted("gradient_boosting", gradient_best, gradient_cv)
+print(gradient_grid.best_params_)
+
+
+Листинг 14 — Staged-кривая log loss градиентного бустинга
+# Обученный preprocessing переводит обе части в одно пространство признаков.
+prep = gradient_best.named_steps["prep"]
+gb_model = gradient_best.named_steps["model"]
+X_train_transformed = prep.transform(X_train)
+X_valid_transformed = prep.transform(X_valid)
+ 
+train_loss = []
+valid_loss = []
+ 
+for train_probability, valid_probability in zip(
+    gb_model.staged_predict_proba(X_train_transformed),
+    gb_model.staged_predict_proba(X_valid_transformed),
+):
+    train_loss.append(log_loss(y_train, train_probability[:, 1]))
+    valid_loss.append(log_loss(y_valid, valid_probability[:, 1]))
+ 
+best_stage = int(np.argmin(valid_loss) + 1)
+print("Минимум validation log loss на итерации:", best_stage)
+ 
+plt.figure(figsize=(7, 4))
+stages = np.arange(1, len(train_loss) + 1)
+plt.plot(stages, train_loss, label="train")
+plt.plot(stages, valid_loss, label="validation")
+plt.axvline(best_stage, color="0.2", linestyle="--")
+plt.xlabel("Число добавленных деревьев")
+plt.ylabel("Log loss")
+plt.title("Траектория градиентного бустинга")
+plt.legend()
+plt.grid(alpha=0.25)
+plt.tight_layout()
+plt.savefig(FIGURES_DIR / "gradient_staged_loss.png", dpi=160)
+plt.show()
+
+
+Разнообразие базовых моделей
+Для validation вычисляются матрица доли несовпадающих меток и корреляция индикаторов ошибок. В ансамбль разумно включать модели, которые одновременно достаточно точны и исправляют разные объекты.
+Листинг 15 — Попарное несогласие и корреляция ошибок
+diversity_names = [
+    "logistic",
+    "decision_tree",
+    "bagging",
+    "random_forest",
+    "adaboost",
+    "gradient_boosting",
+]
+ 
+predictions = pd.DataFrame({
+    name: fitted_models[name].predict(X_valid)
+    for name in diversity_names
+}, index=y_valid.index)
+ 
+disagreement = pd.DataFrame(
+    index=diversity_names,
+    columns=diversity_names,
+    dtype=float,
+)
+for left in diversity_names:
+    for right in diversity_names:
+        disagreement.loc[left, right] = (
+            predictions[left] != predictions[right]
+        ).mean()
+ 
+# Единица означает ошибку; корреляция показывает сходство наборов ошибок.
+errors = predictions.ne(y_valid, axis=0).astype(int)
+error_correlation = errors.corr()
+ 
+display(disagreement.round(3))
+display(error_correlation.round(3))
+ 
+fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
+sns.heatmap(disagreement, annot=True, fmt=".2f", cmap="Greys", ax=axes[0])
+axes[0].set_title("Доля несовпадающих прогнозов")
+sns.heatmap(error_correlation, annot=True, fmt=".2f", cmap="Greys", ax=axes[1])
+axes[1].set_title("Корреляция индикаторов ошибок")
+plt.tight_layout()
+plt.savefig(FIGURES_DIR / "ensemble_diversity.png", dpi=160)
+plt.show()
+
+
+Получение OOF-метапризнаков
+Перед использованием StackingClassifier полезно явно построить OOF-таблицу. Каждый её столбец — вероятность положительного класса одной базовой модели, а каждая строка получена без обучения на соответствующем объекте.
+Граница OOF-проверки. clone удаляет обученные веса, но сохраняет гиперпараметры, ранее подобранные на всём train. Поэтому OOF-прогнозы ниже исключают объект из fit, однако его метка могла косвенно повлиять на настройку. Это учебная схема с заранее зафиксированными конфигурациями; OOF-таблица не является независимой оценкой качества. Для строгого исключения влияния объекта на настройку выполняйте подбор параметров внутри обучающей части каждого OOF-фолда. Качество готового стэкинга оценивайте на validation, окончательное качество выбранной модели - один раз на test.
+Листинг 16 — Ручная проверка схемы out-of-fold
+meta_base = [
+    ("linear", clone(fitted_models["logistic"])),
+    ("forest", clone(fitted_models["random_forest"])),
+    ("boost", clone(fitted_models["gradient_boosting"])),
+]
+ 
+oof_features = pd.DataFrame(index=X_train.index)
+for name, estimator in meta_base:
+    # cross_val_predict собирает прогноз только из фолда, где объект был контролем.
+    oof_probability = cross_val_predict(
+        estimator,
+        X_train,
+        y_train,
+        cv=CV,
+        method="predict_proba",
+        n_jobs=-1,
+    )[:, 1]
+    oof_features[name] = oof_probability
+ 
+if oof_features.isna().any().any():
+    raise RuntimeError("OOF-таблица не должна содержать пропуски")
+ 
+# Корреляция метапризнаков помогает увидеть сходство ранжирования моделей.
+display(oof_features.head())
+display(oof_features.corr().round(3))
+ 
+# Этот пробный fit проверяет форму данных. Внешнее качество стэкинга ниже
+# оценивается на validation; честная CV-оценка потребовала бы вложенной схемы.
+meta_probe = LogisticRegression(max_iter=3000, random_state=SEED)
+meta_probe.fit(oof_features, y_train)
+print("Коэффициенты пробной метамодели:", meta_probe.coef_.ravel())
+
+
+Стэкинг
+StackingClassifier автоматизирует получение OOF-прогнозов для обучения финальной логистической регрессии. У каждого базового алгоритма сохранён полный Pipeline, а passthrough=False не передаёт исходные признаки напрямую.
+Листинг 17 — Стэкинг с OOF-прогнозами и полными Pipeline
+stacking = StackingClassifier(
+    estimators=[
+        ("linear", clone(fitted_models["logistic"])),
+        ("forest", clone(fitted_models["random_forest"])),
+        ("boost", clone(fitted_models["gradient_boosting"])),
+    ],
+    final_estimator=LogisticRegression(
+        C=1.0,
+        max_iter=3000,
+        random_state=SEED,
+    ),
+    cv=CV,
+    stack_method="predict_proba",
+    passthrough=False,
+    n_jobs=-1,
+)
+ 
+started = time.perf_counter()
+stacking.fit(X_train, y_train)
+stacking_seconds = time.perf_counter() - started
+ 
+# Внешнее сравнение выполняем на ранее отложенной validation-части.
+record_fitted(
+    "stacking",
+    stacking,
+    {"fit_seconds": stacking_seconds},
+)
+ 
+stack_weights = stacking.final_estimator_.coef_.ravel()
+display(pd.DataFrame({
+    "meta_feature": ["linear", "forest", "boost"],
+    "coefficient": stack_weights,
+}).sort_values("coefficient", ascending=False))
+
+
+Сводный выбор моделей
+Победитель выбирается по основной validation-метрике среди моделей с вероятностным прогнозом. Кандидаты в пределах заранее заданного TIE_TOLERANCE от максимума сравниваются по log loss. Жёсткое голосование остаётся отдельным сравнением по меткам; для выбора его итоговой моделью потребовались бы другое правило близости и анализ ошибок без вероятностей.
+Листинг 18 — Validation-таблица и фиксация победителя
+validation_table = pd.DataFrame(validation_rows)
+ 
+# Полная таблица сохраняет hard voting для сравнения по меткам.
+display(validation_table.round(4))
+probabilistic = validation_table.dropna(subset=["log_loss", PRIMARY_METRIC]).copy()
+probabilistic = probabilistic.sort_values(
+    [PRIMARY_METRIC, "log_loss"], ascending=[False, True]
+)
+best_valid_score = float(probabilistic.iloc[0][PRIMARY_METRIC])
+close = probabilistic[
+    probabilistic[PRIMARY_METRIC] >= best_valid_score - TIE_TOLERANCE
+]
+best_name = close.sort_values(["log_loss", "model"]).iloc[0]["model"]
+decision = {
+    "selected_model": best_name,
+    "primary_metric": PRIMARY_METRIC,
+    "validation_primary": float(
+        probabilistic.set_index("model").loc[best_name, PRIMARY_METRIC]
+    ),
+    "tie_tolerance": TIE_TOLERANCE,
+    "selection_rule": f"max {PRIMARY_METRIC}; within tolerance choose min log loss",
+}
+print("Зафиксированное решение:", decision)
+
+
+Финальная test-оценка
+Точка невозврата. После выполнения следующего листинга запрещено менять признаки, метрику, гиперпараметры, состав ансамбля, порог или seed по полученному test-результату.
+Листинг 19 — Переобучение на train + validation и единственный test
+X_train_valid = pd.concat([X_train, X_valid], axis=0)
+y_train_valid = pd.concat([y_train, y_valid], axis=0)
+ 
+# clone удаляет обученное состояние, но сохраняет зафиксированную конфигурацию.
+final_model = clone(fitted_models[best_name])
+final_started = time.perf_counter()
+final_model.fit(X_train_valid, y_train_valid)
+final_fit_seconds = time.perf_counter() - final_started
+ 
+# Единственное обращение к test для итоговой оценки.
+test_prediction, test_probability = prediction_and_score(final_model, X_test)
+test_metrics = classification_metrics(
+    y_test,
+    test_prediction,
+    test_probability,
+)
+ 
+print("Финальная модель:", best_name)
+print(pd.Series(test_metrics).round(4))
+print(classification_report(y_test, test_prediction, digits=4))
+ 
+matrix = confusion_matrix(y_test, test_prediction)
+plt.figure(figsize=(4.8, 4.0))
+sns.heatmap(matrix, annot=True, fmt="d", cmap="Greys", cbar=False)
+plt.xlabel("Предсказанный класс")
+plt.ylabel("Истинный класс")
+plt.title("Матрица ошибок на test")
+plt.tight_layout()
+plt.savefig(FIGURES_DIR / "final_confusion_matrix.png", dpi=160)
+plt.show()
+ 
+joblib.dump(final_model, RESULTS_DIR / "final_model.joblib")
+
+
+Анализ ошибок и фиксация результата
+Листинг 20 — Таблица уверенных ошибок и паспорт эксперимента
+error_table = pd.DataFrame({
+    "object_id": id_test.to_numpy(),
+    "true": y_test.to_numpy(),
+    "predicted": test_prediction,
+    "probability_1": test_probability,
+})
+error_table["confidence"] = np.maximum(
+    error_table["probability_1"],
+    1 - error_table["probability_1"],
+)
+error_table = error_table.query("true != predicted").sort_values(
+    "confidence",
+    ascending=False,
+)
+ 
+# По object_id присоединяем исходные признаки только для содержательного разбора.
+error_details = error_table.merge(
+    data,
+    on="object_id",
+    how="left",
+    validate="one_to_one",
+)
+display(error_details.head(10))
+error_details.to_csv(RESULTS_DIR / "test_errors.csv", index=False)
+ 
+experiment = {
+    "dataset": str(DATA_PATH),
+    "sha256": card["sha256"],
+    "seed": SEED,
+    "versions": versions,
+    "split": {"train": len(X_train), "valid": len(X_valid), "test": len(X_test)},
+    "decision": decision,
+    "test_metrics": {key: float(value) for key, value in test_metrics.items()},
+    "final_fit_seconds": final_fit_seconds,
+}
+ 
+with (RESULTS_DIR / "experiment.json").open("w", encoding="utf-8") as target:
+    json.dump(experiment, target, ensure_ascii=False, indent=2)
+ 
+validation_table.to_csv(RESULTS_DIR / "validation_models.csv", index=False)
+print("Паспорт эксперимента сохранён")
+
+
+Выводы по учебному примеру
+В выводах следует назвать значения метрик, а не только победителя. Необходимо сопоставить OOB, CV и validation; описать стабилизацию леса; указать, какие модели допускали разные ошибки; объяснить, помог ли стэкинг; привести минимум один компромисс качества и вычислительной стоимости.
+* сравните DummyClassifier и три базовые модели;
+* сопоставьте жёсткое и мягкое голосование;
+* сравните OOB- и validation-оценки бэггинга и леса;
+* укажите диапазон n_estimators, после которого кривая стабилизируется;
+* объясните параметры лучших конфигураций леса и бустинга;
+* назовите признаки с устойчиво положительной permutation importance;
+* прокомментируйте две наиболее похожие и две наиболее разные модели;
+* объясните коэффициенты метамодели и результат стэкинга;
+* разберите не менее пяти уверенных ошибок (или все, если их меньше пяти);
+* сформулируйте выводы с числами.
+8. Задание по индивидуальному варианту
+Назначение раздела
+Раздел задаёт конкретный результат самостоятельной работы. Листинги раздела 7 служат образцом организации эксперимента, но не заменяют проектирование протокола, диапазонов параметров и состава ансамбля для своего варианта.
+Самостоятельность. Не требуется дословно повторять все модели учебного примера. Требуется обосновать компоненты, диапазоны поиска и выводы с учётом размера, типов признаков, баланса и сложности своего набора.
+Порядок самостоятельного выполнения
+1. найти строку своего варианта в приложении А и распаковать соответствующий CSV;
+2. проверить SHA-256 по manifest.csv и заполнить карточку исходных данных;
+3. исключить object_id и target из признаков, сохранив object_id для анализа ошибок;
+4. зафиксировать SEED, основную метрику (roc_auc, balanced_accuracy или f1 в примере), порог близости результатов, пропорции 60/20/20 и пять CV-фолдов; использовать выбранную метрику в поиске, CV-таблицах и итоговом ранжировании;
+5. описать стратегию импутации, кодирования и масштабирования внутри Pipeline;
+6. построить DummyClassifier и не менее трёх разнообразных базовых моделей;
+7. для каждой базовой модели получить среднее и стандартное отклонение основной CV-метрики по листингу 5;
+8. сравнить жёсткое и мягкое голосование либо обосновать отказ от одного способа;
+9. настроить бэггинг как минимум по n_estimators, max_samples и max_features;
+10. рассчитать OOB-оценку бэггинга и сопоставить её с CV и validation;
+11. построить случайный лес и исследовать минимум пять значений n_estimators;
+12. настроить max_features, max_depth или min_samples_leaf случайного леса;
+13. построить OOB/validation-кривую стабилизации случайного леса;
+14. вычислить permutation importance на validation и интерпретировать верхние признаки;
+15. настроить AdaBoost по глубине слабого дерева, learning_rate и n_estimators;
+16. настроить GradientBoostingClassifier по learning_rate, n_estimators, глубине и subsample;
+17. построить staged-кривую одной вероятностной метрики градиентного бустинга;
+18. сформировать матрицу попарного несогласия минимум для пяти кандидатов;
+19. сформировать матрицу корреляции индикаторов ошибок тех же кандидатов;
+20. выбрать не менее трёх достаточно сильных и разнообразных базовых моделей для стэкинга;
+21. получить OOF-метапризнаки или применить StackingClassifier с CV внутри train; описать, фиксировались ли параметры заранее или подбирались внутри OOF-фолдов, и указать ограничение учебной схемы из пункта 7;
+22. обучить простую регуляризованную метамодель и интерпретировать её коэффициенты;
+23. сопоставить на validation базовые модели, голосование, бэггинг, лес, два бустинга и стэкинг;
+24. до test зафиксировать победителя и правило разрешения близких результатов; в примере итоговый выбор ограничен моделями с predict_proba, а hard voting сравнивается отдельно по меткам;
+25. переобучить только выбранную конфигурацию на train + validation;
+26. один раз получить test-метрики и матрицу ошибок;
+27. разобрать не менее пяти уверенных ошибок с использованием object_id и исходных признаков; если ошибок меньше пяти, разобрать все и указать их общее число;
+28. сравнить качество, стабильность и время одного обучения основных кандидатов; стоимость CV и поиска параметров привести отдельно по полям листингов 5–13;
+29. сформулировать выводы, содержащие численные результаты.
+Минимальные диапазоны исследования
+Таблица 5 — Минимальный объём настройки
+Семейство
+	Обязательные параметры
+	Минимальный объём
+	Бэггинг
+	n_estimators, max_samples, max_features
+	Не менее 12 комбинаций.
+	Случайный лес
+	n_estimators, max_features и один параметр сложности
+	Не менее 18 комбинаций и 5 точек кривой.
+	AdaBoost
+	глубина компонента, learning_rate, n_estimators
+	Не менее 12 комбинаций.
+	Градиентный бустинг
+	learning_rate, n_estimators, depth, subsample
+	Не менее 24 комбинаций.
+	Стэкинг
+	состав базовых моделей, метамодель, K
+	Не менее 3 компонентов и K ≥ 5.
+	
+
+При высокой размерности или ограниченных ресурсах разрешается уменьшить число комбинаций, если применяется RandomizedSearchCV и в отчёте приведены бюджет, пространство поиска и причина изменения. Уменьшать число CV-фолдов ниже пяти без отдельного обоснования не следует.
+Обязательные результаты
+* карточка данных, SHA-256 и таблица разбиения;
+* схема preprocessing с явным указанием места её обучения;
+* таблица CV для DummyClassifier и не менее трёх базовых моделей;
+* validation-сравнение жёсткого и мягкого голосования либо обоснование отказа от одного из способов;
+* лучшие параметры бэггинга, CV-разброс, OOB и validation-метрики;
+* график OOB и validation от n_estimators случайного леса;
+* лучшие параметры случайного леса и его вычислительное время;
+* таблица и график permutation importance минимум для десяти признаков;
+* лучшие параметры и validation-метрики AdaBoost;
+* лучшие параметры и validation-метрики градиентного бустинга;
+* staged-кривая log loss, ROC-AUC или иной обоснованной метрики;
+* матрица несогласия минимум пяти моделей;
+* матрица корреляции их ошибок;
+* описание состава стэкинга и способа получения OOF-метапризнаков;
+* коэффициенты либо важности метамодели;
+* единая validation-таблица всех обязательных семейств;
+* явная запись зафиксированного до test решения;
+* единственная test-оценка, classification report и confusion matrix;
+* таблица минимум пяти уверенных ошибок (либо всех ошибок, если их меньше пяти);
+* сравнение времени обучения основных кандидатов;
+* не менее десяти численных выводов.
+Проверка корректности и самостоятельности
+* одни и те же train/validation/test и CV-фолды применены ко всем кандидатам;
+* импутация, кодирование и масштабирование находятся внутри Pipeline;
+* object_id не используется как признак;
+* параметры подобраны по CV на train, а не по test;
+* OOB не объявляется полной заменой внешнего контроля;
+* перестановочная важность вычислена на отложенных данных;
+* OOF-прогноз каждого train-объекта получен без обучения на нём;
+* метамодель не видела обычные train-прогнозы переобученных компонентов;
+* состав стэкинга основан на качестве и разнообразии, а не только на числе моделей;
+* после test конфигурация не изменялась;
+* каждый график сопровождается содержательной интерпретацией;
+* выводы подтверждаются таблицами, графиками или метриками.
+9. Контрольные вопросы
+1. Что называется ансамблем моделей?
+2. Почему качество отдельных компонентов недостаточно для успешного ансамбля?
+3. Как корреляция ошибок влияет на дисперсию среднего прогноза?
+4. Чем жёсткое голосование отличается от мягкого?
+5. Когда мягкое голосование может работать хуже жёсткого?
+6. Что такое bootstrap-выборка?
+7. Почему в bootstrap-выборке размера n около 63,2 % уникальных объектов?
+8. В чём основная идея бэггинга?
+9. Какие параметры BaggingClassifier управляют разнообразием компонентов?
+10. Как строится OOB-прогноз отдельного объекта?
+11. Почему при малом n_estimators OOB-оценка может быть нестабильной?
+12. Чем OOB-оценка отличается от k-fold CV?
+13. Какие два источника случайности используются в случайном лесе?
+14. Как max_features влияет на смещение и корреляцию деревьев?
+15. Почему увеличение n_estimators обычно не приводит к классическому переобучению леса?
+16. Как max_depth и min_samples_leaf меняют случайный лес?
+17. Чем impurity-based importance отличается от permutation importance?
+18. Почему важность коррелированных признаков может быть занижена?
+19. Почему важность признака не является доказательством причинности?
+20. Как AdaBoost изменяет веса объектов после ошибки?
+21. Что показывает коэффициент слабого классификатора в AdaBoost?
+22. Почему AdaBoost чувствителен к шумным меткам и выбросам?
+23. Как градиентный бустинг связан с антиградиентом функции потерь?
+24. Как связаны learning_rate и n_estimators?
+25. Для чего в градиентном бустинге используется subsample?
+26. Что показывает staged-кривая качества?
+27. Чем последовательное ансамблирование отличается от параллельного?
+28. Что такое метапризнак в стэкинге?
+29. Почему метапризнаки train должны быть out-of-fold?
+30. Как StackingClassifier обучает финальный классификатор?
+31. Чем blending отличается от полноценного OOF-стэкинга?
+32. Что означает passthrough в стэкинге и какой риск он создаёт?
+33. Как измерить попарное несогласие прогнозов?
+34. Почему слабая, но разнообразная модель не всегда полезна ансамблю?
+35. Какие роли выполняют train, validation и test при выборе ансамбля?
+36. Почему нельзя выбирать число деревьев по test?
+37. Как сравнивать ансамбли при близком качестве?
+38. Какие источники невоспроизводимости характерны для ансамблей?
+39. Почему preprocessing должен входить в Pipeline каждого компонента стэкинга?
+40. Как интерпретировать коэффициенты линейной метамодели?
+10. Требования к отчёту
+Состав сдаваемых материалов
+* отчёт в формате PDF или DOCX объёмом ориентировочно 6–10 страниц без полного дублирования кода;
+* Jupyter Notebook с выполненными ячейками, таблицами, графиками и выводами;
+* при необходимости отдельные файлы Python;
+* requirements.txt либо таблица версий библиотек;
+* файлы результатов: validation-таблица, ошибки test и паспорт эксперимента.
+Структура отчёта
+1. титульный лист;
+2. тема, цель и планируемые результаты;
+3. номер варианта, SHA-256 и карточка данных;
+4. краткие сведения о разнообразии, бэггинге, лесе, бустинге и стэкинге;
+5. экспериментальный протокол и правило выбора;
+6. baseline и базовые модели;
+7. голосование;
+8. бэггинг и OOB;
+9. случайный лес, кривая стабилизации и важности;
+10. AdaBoost и градиентный бустинг;
+11. разнообразие прогнозов и ошибок;
+12. OOF-стэкинг и метамодель;
+13. сводное validation-сравнение;
+14. фиксация решения и финальный test;
+15. анализ ошибок и вычислительной стоимости;
+16. выводы;
+17. ответы на согласованный перечень контрольных вопросов.
+Требования к оформлению
+* каждая таблица и каждый рисунок имеют номер, название и ссылку в тексте;
+* под каждым графиком приведена интерпретация наблюдаемой зависимости;
+* для CV указаны среднее, стандартное отклонение и число фолдов;
+* OOB, CV, validation и test обозначены раздельно;
+* для каждого ансамбля указаны состав и основные гиперпараметры;
+* для importance указаны вид важности, данные и метрика;
+* для стэкинга описаны OOF-схема, компоненты и метамодель;
+* время измеряется в сопоставимой программной среде;
+* выводы содержат конкретные численные значения.
+Требования к коду
+* notebook выполняется после Restart Kernel → Run All;
+* seed, пути, разбиение, CV и метрики задаются в одном месте;
+* повторяющиеся операции оформлены функциями;
+* все обучаемые преобразования включены в Pipeline;
+* внешнее сравнение использует одинаковые объекты и метрики;
+* для стэкинга используются OOF-метапризнаки;
+* test вызывается только в финальном блоке;
+* в листингах присутствуют содержательные комментарии;
+* абсолютные пути к локальному компьютеру отсутствуют.
+11. Критерии оценивания
+Таблица 6 — Критерии оценивания
+Критерий
+	Баллы
+	Данные, разбиение, Pipeline и воспроизводимость
+	8
+	Baseline, базовые модели и голосование
+	8
+	Бэггинг, настройка и OOB-анализ
+	10
+	Случайный лес, стабилизация и настройка
+	12
+	Permutation importance и интерпретация
+	5
+	AdaBoost и градиентный бустинг
+	13
+	Разнообразие прогнозов и ошибок
+	7
+	Корректный OOF-стэкинг и метамодель
+	12
+	Сводный выбор, test и анализ ошибок
+	7
+	Отчёт и численные выводы
+	3
+	Ответы при защите
+	15
+	Итого
+	100
+	
+
+* 90–100 баллов — отлично;
+* 75–89 баллов — хорошо;
+* 60–74 балла — удовлетворительно;
+* менее 60 баллов — работа подлежит доработке.
+Высокая test-метрика не компенсирует утечку данных, отсутствие OOF-схемы, подбор по test, несопоставимые разбиения, отсутствие baseline, некорректную OOB-интерпретацию или невоспроизводимый notebook.
+12. Существенные ошибки и основания для доработки
+Работа требует исправления независимо от итоговой метрики, если обнаружено хотя бы одно из следующих нарушений:
+* импутация, кодирование или масштабирование выполнены до разбиения на всей таблице;
+* object_id или target включены в признаки;
+* для сравниваемых моделей использованы разные разбиения или CV-фолды;
+* n_estimators, learning_rate, состав ансамбля или порог выбраны по test;
+* test использован более одного раза для изменения конфигурации;
+* отсутствует DummyClassifier или сравнение с базовыми моделями;
+* OOB вычислен или интерпретирован при bootstrap=False;
+* OOB-accuracy напрямую сравнивается с ROC-AUC без пояснения;
+* permutation importance вычислена на train и представлена как внешняя;
+* важность признака объявлена причинным эффектом;
+* train-прогнозы переобученных моделей переданы метамодели;
+* OOF-прогноз объекта получен моделью, обучавшейся на этом объекте;
+* preprocessing базовых моделей стэкинга обучен вне внутренних фолдов;
+* состав стэкинга не описан или не воспроизводится;
+* выводы не соответствуют таблицам и фактически выполненному коду;
+* notebook не выполняется после Restart Kernel → Run All;
+* исходный CSV или seed изменён для улучшения результата.
+13. Дополнительное задание
+По желанию выполните одно задание повышенной сложности:
+* сравнить обычный bootstrap с random subspaces и random patches;
+* исследовать калибровку вероятностей леса и двух бустингов;
+* сравнить OOB permutation importance и validation permutation importance;
+* реализовать AdaBoost для деревьев-пней с нуля;
+* построить границы margin distribution для AdaBoost;
+* сравнить GradientBoostingClassifier с HistGradientBoostingClassifier;
+* сравнить scikit-learn boosting с XGBoost, LightGBM или CatBoost;
+* реализовать ручное получение OOF-метапризнаков для многоклассовой задачи;
+* сравнить линейную метамодель с небольшим деревом и оценить переобучение;
+* исследовать passthrough=True и объяснить изменение размерности;
+* построить Парето-фронт «ROC-AUC — время — размер модели»;
+* оценить статистическую неопределённость разности AUC bootstrap-интервалом.
+________________
+
+
+Приложение А. Таблица вариантов
+Все файлы находятся в каталоге ML_Lab6_Datasets. Целевой столбец называется target, а object_id исключается из признаков. Контрольные суммы приведены в manifest.csv, параметры воспроизводимой генерации — в generation_specs.json.
+Таблица 7 — Варианты исходных данных
+Вари-ант
+	Сценарий
+	Объекты
+	Признаки
+	Кат.
+	Меньший класс
+	Пропуски
+	Файл
+	1
+	линейная граница, слабый шум
+	680
+	14
+	0
+	50%
+	0
+	variant_01.csv
+	2
+	нелинейные взаимодействия
+	760
+	18
+	0
+	50%
+	0
+	variant_02.csv
+	3
+	две луны и шумовые признаки
+	720
+	16
+	0
+	49%
+	0
+	variant_03.csv
+	4
+	концентрические окружности
+	740
+	18
+	0
+	50%
+	0
+	variant_04.csv
+	5
+	XOR и слабые одномерные эффекты
+	780
+	18
+	0
+	50%
+	0
+	variant_05.csv
+	6
+	шахматная граница
+	840
+	20
+	0
+	49%
+	0
+	variant_06.csv
+	7
+	кусочно-постоянное правило
+	760
+	18
+	0
+	50%
+	0
+	variant_07.csv
+	8
+	иерархическое правило ветвления
+	760
+	20
+	0
+	49%
+	0
+	variant_08.csv
+	9
+	избыточные коррелированные признаки
+	720
+	26
+	0
+	50%
+	0
+	variant_09.csv
+	10
+	много шумовых признаков
+	820
+	42
+	0
+	50%
+	0
+	variant_10.csv
+	11
+	малая выборка и высокая размерность
+	360
+	46
+	0
+	49%
+	0
+	variant_11.csv
+	12
+	умеренный дисбаланс классов
+	780
+	20
+	0
+	27%
+	0
+	variant_12.csv
+	13
+	выраженный дисбаланс классов
+	920
+	22
+	0
+	14%
+	0
+	variant_13.csv
+	14
+	шум в метках классов
+	820
+	20
+	0
+	49%
+	0
+	variant_14.csv
+	15
+	выбросы в числовых признаках
+	780
+	20
+	0
+	50%
+	0
+	variant_15.csv
+	16
+	пропуски в числовых признаках
+	760
+	20
+	0
+	50%
+	1033
+	variant_16.csv
+	17
+	числовые и категориальные признаки
+	780
+	19
+	2
+	49%
+	0
+	variant_17.csv
+	18
+	категории и пропуски
+	820
+	21
+	3
+	50%
+	1044
+	variant_18.csv
+	19
+	категориальный признак высокой мощности
+	860
+	19
+	1
+	50%
+	316
+	variant_19.csv
+	20
+	локальные режимы данных
+	840
+	21
+	1
+	50%
+	0
+	variant_20.csv
+	21
+	неоднородные подгруппы
+	860
+	22
+	2
+	49%
+	0
+	variant_21.csv
+	22
+	гладкая аддитивная зависимость
+	820
+	20
+	0
+	49%
+	0
+	variant_22.csv
+	23
+	резкие пороговые переходы
+	780
+	18
+	0
+	49%
+	0
+	variant_23.csv
+	24
+	слабый распределённый сигнал
+	980
+	28
+	0
+	49%
+	0
+	variant_24.csv
+	25
+	сильный сигнал и небольшой шум
+	680
+	18
+	0
+	50%
+	0
+	variant_25.csv
+	26
+	почти дублированные измерения
+	720
+	26
+	0
+	50%
+	0
+	variant_26.csv
+	27
+	полезные случайные подпространства
+	880
+	37
+	0
+	49%
+	0
+	variant_27.csv
+	28
+	последовательные слабые правила
+	900
+	24
+	0
+	50%
+	0
+	variant_28.csv
+	29
+	нестабильные деревья на близких объектах
+	620
+	18
+	0
+	49%
+	0
+	variant_29.csv
+	30
+	комбинированная сложность
+	980
+	33
+	3
+	32%
+	1931
+	variant_30.csv
+	
+
+Сценарий не задаёт заранее лучший алгоритм. Например, низкая корреляция ошибок не компенсирует слабое качество, а высокая размерность не гарантирует преимущество случайного леса. Вывод делается только по единому протоколу.
+Приложение Б. Минимальный шаблон отчёта
+Цель работы
+Сформулировать цель своими словами в 2–4 предложениях.
+Вариант и данные
+Указать вариант, сценарий, SHA-256 и карточку данных.
+Экспериментальный протокол
+Указать seed, разбиение, Pipeline, метрику, CV и правило выбора.
+Baseline
+Привести CV и validation-метрики DummyClassifier.
+Базовые модели
+Сопоставить не менее трёх разнообразных алгоритмов.
+Голосование
+Сравнить hard и soft voting либо обосновать исключение одного.
+Бэггинг
+Привести параметры, CV, OOB и validation-результаты.
+Случайный лес
+Показать кривую стабилизации, настройку и время.
+Важности
+Привести permutation importance и ограничения интерпретации.
+AdaBoost
+Указать пространство поиска, параметры и метрики.
+Градиентный бустинг
+Привести параметры и staged-кривую.
+Разнообразие
+Показать несогласие прогнозов и корреляцию ошибок.
+Стэкинг
+Описать OOF-схему, компоненты и метамодель.
+Сводное сравнение
+Сопоставить validation-качество и время всех семейств.
+Фиксация решения
+Записать модель и правило выбора до test.
+Финальный test
+Привести метрики и матрицу ошибок без дальнейшей настройки.
+Анализ ошибок
+Разобрать не менее пяти уверенных ошибок.
+Выводы
+Сформулировать не менее десяти выводов с численными результатами.

@@ -1,0 +1,335 @@
+\documentclass[14pt,a4paper]{extarticle}
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian]{babel}
+\usepackage[left=3cm,right=1.5cm,top=2cm,bottom=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\sloppy
+\usepackage{setspace}
+\usepackage{indentfirst}
+\usepackage{caption}
+\usepackage[colorlinks=false,pdfborder={0 0 1},linkbordercolor={1 0 0},citebordercolor={0 1 0},urlbordercolor={0 1 1}]{hyperref}
+
+\setstretch{1.0}
+\setlength{\parindent}{1.25cm}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\captionsetup{labelsep=colon,font=small,skip=2pt}
+\captionsetup[table]{name=Таблица,position=below}
+\captionsetup[figure]{name=Рис.,position=below}
+
+\newcommand{\sd}{\ensuremath{\pm}}
+
+\begin{document}
+
+% ---------------- Титульный лист ----------------
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ\\
+РОССИЙСКОЙ ФЕДЕРАЦИИ\\[2pt]
+ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ БЮДЖЕТНОЕ\\
+ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ ВЫСШЕГО ОБРАЗОВАНИЯ\\
+«ВЯТСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ»\\[2pt]
+Институт математики и информационных систем\\
+Факультет автоматики и вычислительной техники\\
+Кафедра электронных вычислительных машин\\[3.5cm]
+{\Large Отчёт по лабораторной работе №6}\\[4pt]
+по дисциплине\\[4pt]
+«Основы машинного обучения»\\[4pt]
+«Ансамбли моделей: бэггинг, случайный лес, бустинг и стэкинг»\\[3.5cm]
+\begin{flushleft}
+Выполнил студент гр. ИВТб-2303-06-00 \hfill /Перевозчиков Д.А./\\[1.2cm]
+Проверил \hfill /Пащенко Д. Э./
+\end{flushleft}
+\vfill
+Киров\\
+2026
+\end{titlepage}
+
+% ---------------- 1 ----------------
+\section{Цель работы}
+
+Нужно сравнить ансамбли классификаторов на табличных данных. Построить голосование, бэггинг, случайный лес, адаптивный и градиентный бустинг, стэкинг. Гиперпараметры подбираются только по кросс-валидации на Train. Итоговая модель выбирается по Validation и один раз проверяется на Test.
+
+% ---------------- 2 ----------------
+\section{Вариант и данные}
+
+Вариант 4, сценарий <<концентрические окружности>>. Файл \texttt{variant\_04.csv}, целевой столбец \texttt{target}. В наборе 740 объектов и 18 числовых признаков. Категориальных признаков и пропусков нет. Генератор задаёт два информативных признака, два избыточных и 14 шумовых. Параметры генерации \texttt{class\_sep}~$=1.0$ и \texttt{flip\_y}~$=0.02$. Классы почти сбалансированы, 369 объектов класса 0 и 371 класса 1. Контрольная сумма совпадает с \texttt{manifest.csv} (рисунок~\ref{fig:data}).
+
+Признаки \texttt{signal\_1} и \texttt{signal\_2} задают положение объекта на плоскости. Класс 0 лежит на внешнем кольце, средний радиус 0.994. Класс 1 заполняет внутренний круг, средний радиус 0.436. Радиусы пересекаются в диапазоне от 0.30 до 1.03, поэтому граница не идеальна.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{images/nb-data.png}
+\caption{Проверка файла и разбиение}
+\label{fig:data}
+\end{figure}
+
+Данные делятся стратифицированно в пропорции 60/20/20. Получается 444, 148 и 148 объектов. Основная метрика ROC-AUC. Balanced accuracy, F1, log loss и Brier score используются как диагностика. Все преобразования собраны в \texttt{Pipeline} и переобучаются на каждом фолде.
+
+\begin{table}[htbp]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{4.0cm}p{10.6cm}}
+\toprule
+Параметр & Значение \\
+\midrule
+Версии & Python 3.14.8, NumPy 2.5.3, pandas 2.3.3, scikit-learn 1.9.1 \\
+SEED & 42 \\
+Разбиение и CV & Train / Val / Test = 60 / 20 / 20, стратифицированное, 444 / 148 / 148; StratifiedKFold(n\_splits=5, shuffle=True, random\_state=42), фолды общие для всех моделей \\
+Метрика выбора & ROC-AUC (scoring=\texttt{roc\_auc}); balanced accuracy, F1, log loss и Brier score используются как диагностика \\
+Preprocessing & импутация медианой и модой, one-hot (\texttt{handle\_unknown}), \texttt{StandardScaler}; всё внутри Pipeline каждого компонента \\
+Сетки поиска & бэггинг 18 комбинаций; лес 27 комбинаций и 5 точек кривой; AdaBoost 18 комбинаций; градиентный бустинг 54 комбинации; стэкинг из трёх компонентов с CV на 5 фолдах \\
+Правило выбора & максимальный Validation ROC-AUC; кандидаты в пределах 0.005 сравниваются по log loss; переобучение на Train+Validation (592) и однократный Test (148) \\
+\bottomrule
+\end{tabular}
+\caption{Параметры экспериментального протокола}
+\label{tab:protocol}
+\end{table}
+
+% ---------------- 3 ----------------
+\section{Ход работы и результаты}
+
+\subsection{Baseline и базовые модели}
+
+При равных долях классов \texttt{DummyClassifier(strategy="prior")} предсказывает один класс. Accuracy и ROC-AUC равны 0.5000, F1 0.6667, log loss 0.6932.
+
+Логистическая регрессия на 18 признаках не разделяет концентрические окружности. На Validation ROC-AUC падает до 0.4662, accuracy до 0.4797. На кросс-валидации ROC-AUC 0.5222\sd0.0533.
+
+Одиночное дерево глубины 6 даёт Validation ROC-AUC 0.9684, accuracy 0.9595, F1 0.9583, log loss 0.4172. На CV ROC-AUC 0.9617\sd0.0233 при train 0.9967. Разрыв около 0.035.
+
+Гауссов наивный Байес выходит вперёд. Validation ROC-AUC 0.9938, accuracy 0.9324, F1 0.9275, log loss 0.1884. На CV ROC-AUC 0.9847\sd0.0110 при train 0.9878. Модель использует различие дисперсий признаков у кольца и круга. Accuracy ниже, чем у дерева, но ранжирование и вероятности лучше (таблица~\ref{tab:base}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccccc}
+\toprule
+Модель & CV ROC-AUC & CV train & Val ROC-AUC & Val F1 & Val log loss & Обучение, с \\
+\midrule
+Dummy & 0.5000\sd0.0000 & 0.5000 & 0.5000 & 0.6667 & 0.6932 & 0.005 \\
+Логистика & 0.5222\sd0.0533 & 0.6271 & 0.4662 & 0.4762 & 0.7257 & 0.011 \\
+Дерево & 0.9617\sd0.0233 & 0.9967 & 0.9684 & 0.9583 & 0.4172 & 0.008 \\
+Наивный Байес & 0.9847\sd0.0110 & 0.9878 & 0.9938 & 0.9275 & 0.1884 & 0.005 \\
+\bottomrule
+\end{tabular}
+\caption{Baseline и базовые модели}
+\label{tab:base}
+\end{table}
+
+\subsection{Голосование}
+
+Жёсткое голосование объединяет метки логистики, дерева и наивного Байеса. Accuracy 0.9392, F1 0.9362. ROC-AUC и log loss для него не считаются. Мягкое голосование даёт accuracy 0.9595, F1 0.9583, ROC-AUC 0.9916 и log loss 0.2815. На CV ROC-AUC 0.9766\sd0.0111 при train 0.9940. Мягкое голосование лучше жёсткого на 0.0203 по accuracy и на 0.0221 по F1.
+
+\subsection{Бэггинг и OOB}
+
+Бэггинг настраивался по 18 комбинациям. Лучшими стали 60 деревьев, \texttt{max\_samples}=0.65 и \texttt{max\_features}=0.75. OOB ROC-AUC 0.9786, Validation ROC-AUC 0.9753 (рисунок~\ref{fig:bagging}). Разница 0.0033. На CV ROC-AUC 0.9790\sd0.0161.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{images/nb-bagging.png}
+\caption{Бэггинг, OOB и Validation}
+\label{fig:bagging}
+\end{figure}
+
+\subsection{Случайный лес}
+
+Кривая по числу деревьев выходит на плато рано (рисунок~\ref{fig:forest-curve}). OOB ROC-AUC равен 0.9772 при 25 деревьях, 0.9810 при 100 и 0.9772 при 400. Validation ROC-AUC колеблется от 0.9696 до 0.9731. Рост числа деревьев не улучшает качество, потому что деревья коррелированы.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{images/forest_convergence.png}
+\caption{Стабилизация OOB и Validation качества случайного леса}
+\label{fig:forest-curve}
+\end{figure}
+
+Настройка выбрала 240 деревьев, \texttt{max\_depth}=6, \texttt{max\_features}=0.5 и \texttt{min\_samples\_leaf}=8 (рисунок~\ref{fig:forest-nb}). OOB accuracy 0.9617. На CV ROC-AUC 0.9803\sd0.0092. Validation ROC-AUC 0.9638, F1 0.9583, log loss 0.1590. Лес уступает одиночному дереву на Validation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{images/nb-forest.png}
+\caption{Число деревьев и лучшие параметры леса}
+\label{fig:forest-nb}
+\end{figure}
+
+\subsection{Permutation importance}
+
+Permutation importance считалась на Validation по ROC-AUC с 20 повторами (рисунок~\ref{fig:imp}). \texttt{signal\_2} даёт 0.0840\sd0.0168, \texttt{signal\_1} 0.0621\sd0.0117. Третий признак \texttt{redundant\_04} даёт 0.0046\sd0.0045. Остальные столбцы не превышают 0.0005 или уходят в минус. Лес опирается только на два координатных признака.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{images/forest_importances.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{images/nb-importance.png}
+\end{minipage}
+\caption{Permutation importance, график и таблица}
+\label{fig:imp}
+\end{figure}
+
+\subsection{AdaBoost}
+
+AdaBoost настроен по 18 комбинациям. Лучшими стали глубина 2, \texttt{learning\_rate}=0.3 и 240 итераций. Validation ROC-AUC 0.9845, F1 0.9655, log loss 0.4641. На CV ROC-AUC 0.9790\sd0.0143. Вероятности завышены, log loss почти в 2.5 раза выше, чем у градиентного бустинга.
+
+\subsection{Градиентный бустинг}
+
+Градиентный бустинг перебирал 54 комбинации. Лучшими стали \texttt{learning\_rate}=0.15, глубина 1, 260 деревьев и \texttt{subsample}=0.75 (рисунок~\ref{fig:boost}). Validation ROC-AUC 0.9850, F1 0.9583, log loss 0.1172. На CV ROC-AUC 0.9807\sd0.0159.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\textwidth]{images/nb-boost.png}
+\caption{Параметры AdaBoost и градиентного бустинга}
+\label{fig:boost}
+\end{figure}
+
+Staged-кривая log loss убывает до последней итерации (рисунок~\ref{fig:staged}). Минимум Validation достигается на 260-м дереве. Train log loss опускается до 0.03, Validation до 0.11. Разрыв растёт, но U-образного переобучения на выбранном отрезке нет. Сетка закончилась на 260 деревьях, поэтому минимум стоит на границе.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{images/gradient_staged_loss.png}
+\caption{Staged-кривая log loss градиентного бустинга}
+\label{fig:staged}
+\end{figure}
+
+\subsection{Разнообразие прогнозов}
+
+Матрица несогласия показывает две группы (рисунок~\ref{fig:div}). Логистика расходится с остальными на 0.520, местами до 0.534. Сильные модели расходятся от 0.007 до 0.041. Сильнее всего похожи бэггинг и случайный лес, 0.007.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{images/ensemble_diversity.png}
+\caption{Попарное несогласие и корреляция ошибок шести моделей}
+\label{fig:div}
+\end{figure}
+
+Корреляции ошибок высокие. У бэггинга и леса 0.910, у леса и градиентного бустинга 0.826, у AdaBoost и бэггинга 0.793. Логистика почти не коррелирует с сильными моделями, от $-0.008$ до $-0.077$, но её качество низкое. Разнообразие сильных моделей мало. Этим объясняется скромный выигрыш леса и стэкинга.
+
+\subsection{Стэкинг}
+
+В стэкинг вошли логистика, случайный лес и градиентный бустинг. Метамодель логистическая с $C=1.0$, внутренняя CV на 5 фолдах, \texttt{passthrough}=False. OOF-метапризнаки леса и бустинга коррелируют на 0.980. Логистика почти ортогональна, от 0.030 до 0.036, но слаба.
+
+Коэффициенты метамодели равны 3.9959 для бустинга, 3.1651 для леса и $-0.0655$ для логистики (рисунок~\ref{fig:stack}). Метамодель опирается на два сильных компонента и обнуляет линейный. Validation ROC-AUC 0.9763, F1 0.9655, log loss 0.1256. Стэкинг не обгоняет ни наивный Байес, ни градиентный бустинг.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.60\textwidth]{images/nb-stack.png}
+\caption{OOF-корреляции и коэффициенты метамодели}
+\label{fig:stack}
+\end{figure}
+
+\subsection{Сводное сравнение и фиксация решения}
+
+Кандидаты настроены только по Train. Сводка на Validation в таблице~\ref{tab:valid}. По ROC-AUC впереди наивный Байес 0.9938. Мягкое голосование 0.9916 попадает в допуск 0.005. Градиентный бустинг 0.9850, AdaBoost 0.9845, стэкинг 0.9763, бэггинг 0.9753, дерево 0.9684, лес 0.9638. Логистика 0.4662 ниже случайного уровня.
+
+\begin{table}[htbp]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Модель & Val ROC-AUC & Val F1 & Val log loss & Обучение, с & Поиск, с \\
+\midrule
+Dummy & 0.5000 & 0.6667 & 0.6932 & 0.005 & -- \\
+Логистика & 0.4662 & 0.4762 & 0.7257 & 0.011 & -- \\
+Дерево & 0.9684 & 0.9583 & 0.4172 & 0.008 & -- \\
+Наивный Байес & 0.9938 & 0.9275 & 0.1884 & 0.005 & -- \\
+Жёсткое голосование & -- & 0.9362 & -- & 0.046 & -- \\
+Мягкое голосование & 0.9916 & 0.9583 & 0.2815 & 0.046 & -- \\
+Бэггинг & 0.9753 & 0.9650 & 0.1565 & 0.048 & 4.42 \\
+Случайный лес & 0.9638 & 0.9583 & 0.1590 & 0.285 & 8.72 \\
+AdaBoost & 0.9845 & 0.9655 & 0.4641 & 0.469 & 3.54 \\
+Градиентный бустинг & 0.9850 & 0.9583 & 0.1172 & 0.192 & 6.05 \\
+Стэкинг & 0.9763 & 0.9655 & 0.1256 & 1.803 & -- \\
+\bottomrule
+\end{tabular}
+\caption{Validation-сравнение всех семейств}
+\label{tab:valid}
+\end{table}
+
+Допуск 0.005 оставляет двух кандидатов, наивный Байес и мягкое голосование. По log loss побеждает наивный Байес, 0.1884 против 0.2815. Решение зафиксировано до Test.
+
+\subsection{Финальная test-оценка и анализ ошибок}
+
+Наивный Байес переобучен на 592 объектах Train и Validation. Test открыт один раз, 148 объектов. ROC-AUC 0.9763, accuracy 0.9324, balanced accuracy 0.9324, F1 0.9306, log loss 0.2239, Brier 0.0626 (таблица~\ref{tab:test}, рисунок~\ref{fig:test-nb}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccccc}
+\toprule
+Выборка & ROC-AUC & Accuracy & Balanced acc. & F1 & log loss & Brier \\
+\midrule
+Validation (148) & 0.9938 & 0.9324 & 0.9324 & 0.9275 & 0.1884 & 0.0515 \\
+Test (148) & 0.9763 & 0.9324 & 0.9324 & 0.9306 & 0.2239 & 0.0626 \\
+\bottomrule
+\end{tabular}
+\caption{Наивный Байес на Validation и Test}
+\label{tab:test}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{images/nb-test.png}
+\caption{Итоговые метрики и отчёт по классам на Test}
+\label{fig:test-nb}
+\end{figure}
+
+Для класса 0 precision 0.9103, recall 0.9595, F1 0.9342. Для класса 1 precision 0.9571, recall 0.9054, F1 0.9306. В матрице ошибок 3 ложноположительных и 7 ложноотрицательных ответа (рисунок~\ref{fig:cm}). Всего 10 ошибок из 148.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.35\textwidth]{images/cm.png}
+\caption{Матрица ошибок на Test}
+\label{fig:cm}
+\end{figure}
+
+От Validation к Test ROC-AUC падает с 0.9938 до 0.9763, на 0.0175. Accuracy не меняется, 0.9324. F1 растёт с 0.9275 до 0.9306. Log loss растёт с 0.1884 до 0.2239. Падение укладывается в разброс CV 0.0110.
+
+Пять наиболее уверенных ошибок в таблице~\ref{tab:errors}. Четыре из пяти лежат при радиусе от 0.40 до 0.58, у границы перекрытия.
+
+Объект \texttt{v04\_0364} имеет радиус 0.299 и принадлежит классу 0, но получил $p_1=0.9445$. Признак \texttt{noise\_11} у него отклоняется на $-3.08\sigma$. Шум сдвигает вероятность, потому что модель использует все 18 столбцов. Объект \texttt{v04\_0207} с радиусом 0.865 пропущен, у него \texttt{noise\_12} на $-2.37\sigma$ и \texttt{signal\_1} на $-1.30\sigma$.
+
+\begin{table}[htbp]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc>{\raggedright\arraybackslash}p{6.8cm}}
+\toprule
+ID & $y$ & $\hat y$ & $p_1$ & $r$ & Наибольшие отклонения ($z$) \\
+\midrule
+\texttt{v04\_0364} & 0 & 1 & 0.9445 & 0.299 & noise\_11 $-3.08$; noise\_05 $-1.48$; noise\_09 $+1.25$ \\
+\texttt{v04\_0207} & 1 & 0 & 0.1084 & 0.865 & noise\_12 $-2.37$; noise\_05 $-1.34$; signal\_1 $-1.30$ \\
+\texttt{v04\_0453} & 0 & 1 & 0.7596 & 0.404 & noise\_17 $-1.44$; noise\_09 $-1.42$; noise\_11 $+1.02$ \\
+\texttt{v04\_0530} & 1 & 0 & 0.3288 & 0.578 & noise\_17 $+2.50$; noise\_15 $-1.90$; noise\_18 $+1.46$ \\
+\texttt{v04\_0108} & 0 & 1 & 0.6708 & 0.492 & noise\_08 $+2.11$; noise\_15 $-1.86$; noise\_09 $-1.51$ \\
+\bottomrule
+\end{tabular}
+\caption{Пять наиболее уверенных ошибок на Test}
+\label{tab:errors}
+\end{table}
+
+% ---------------- Выводы ----------------
+\section*{Выводы}
+\addcontentsline{toc}{section}{Выводы}
+
+Логистическая регрессия на концентрических окружностях даёт 0.4662 при CV 0.5222\sd0.0533. Одиночное дерево выходит на 0.9684, гауссов наивный Байес на 0.9938 при CV 0.9847\sd0.0110. Байес использует различие дисперсий, а не пороги по осям.
+
+Мягкое голосование даёт ROC-AUC 0.9916 и accuracy 0.9595 против 0.9392 у жёсткого. Бэггинг с 60 деревьями показывает OOB 0.9786 и Validation 0.9753.
+
+Случайный лес стабилизируется после 50 деревьев. OOB accuracy 0.9617, Validation ROC-AUC 0.9638. Лес уступает одиночному дереву, потому что сильные модели дают похожие ошибки.
+
+Permutation importance оставляет два признака, \texttt{signal\_2} 0.0840\sd0.0168 и \texttt{signal\_1} 0.0621\sd0.0117.
+
+AdaBoost достигает ROC-AUC 0.9845, но log loss 0.4641. Градиентный бустинг даёт 0.9850 при log loss 0.1172. Минимум staged-кривой стоит на 260-й итерации, на правой границе сетки.
+
+Стэкинг получает ROC-AUC 0.9763. Коэффициенты метамодели 3.9959, 3.1651 и $-0.0655$. Стэкинг не обгоняет наивный Байес и градиентный бустинг.
+
+Допуск 0.005 оставляет наивный Байес и мягкое голосование. По log loss выбирается наивный Байес, 0.1884 против 0.2815. На Test он даёт ROC-AUC 0.9763, accuracy 0.9324, F1 0.9306, log loss 0.2239 и Brier 0.0626. Падение ROC-AUC равно 0.0175. Ошибок 10.
+
+\end{document}

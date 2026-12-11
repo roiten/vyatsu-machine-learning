@@ -1,0 +1,32 @@
+{
+  "dataset": "data\\ML_Lab6_Datasets\\variant_04.csv",
+  "sha256": "ead1c8c835a50d1c3eb5dc6ae255a9f0cf44f22faa4207b94f70c317d2ea1f41",
+  "seed": 42,
+  "versions": {
+    "python": "3.14.8",
+    "numpy": "2.5.3",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.9.1"
+  },
+  "split": {
+    "train": 444,
+    "valid": 148,
+    "test": 148
+  },
+  "decision": {
+    "selected_model": "naive_bayes",
+    "primary_metric": "roc_auc",
+    "validation_primary": 0.9937910883856831,
+    "tie_tolerance": 0.005,
+    "selection_rule": "max roc_auc; within tolerance choose min log loss"
+  },
+  "test_metrics": {
+    "accuracy": 0.9324324324324325,
+    "balanced_accuracy": 0.9324324324324325,
+    "f1": 0.9305555555555556,
+    "roc_auc": 0.9762600438276113,
+    "log_loss": 0.22390765744182023,
+    "brier": 0.06263574480375067
+  },
+  "final_fit_seconds": 0.00835170000209473
+}
