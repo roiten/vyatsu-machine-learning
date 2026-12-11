@@ -5,13 +5,12 @@
 \usepackage[left=3cm,right=1.5cm,top=2cm,bottom=2cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
-\usepackage{booktabs}
 \usepackage{array}
 \sloppy
 \usepackage{setspace}
 \usepackage{indentfirst}
 \usepackage{caption}
-\usepackage{listings}
+\usepackage[newfloat]{minted}
 \usepackage[colorlinks=false,pdfborder={0 0 1},linkbordercolor={1 0 0},citebordercolor={0 1 0},urlbordercolor={0 1 1}]{hyperref}
 
 \setstretch{1.15}
@@ -19,26 +18,15 @@
 \captionsetup{labelsep=colon,font=small}
 \captionsetup[table]{name=Таблица,position=below}
 \captionsetup[figure]{name=Рис.,position=below}
-\renewcommand{\lstlistingname}{Листинг}
-\captionsetup[lstlisting]{position=below,labelsep=colon}
+\SetupFloatingEnvironment{listing}{name=Листинг}
+\captionsetup[listing]{position=below,labelsep=colon}
+\setminted{fontsize=\footnotesize,frame=single,breaklines=true,autogobble=true,python3=true}
 
-\lstset{
-  language=Python,
-  basicstyle=\ttfamily\footnotesize,
-  keywordstyle=\bfseries,
-  columns=fullflexible,
-  keepspaces=true,
-  frame=single,
-  breaklines=true,
-  aboveskip=6pt,
-  belowskip=6pt
-}
-
+\renewcommand{\arraystretch}{1.25}
 \newcommand{\sd}{\ensuremath{\pm}}
 
 \begin{document}
 
-% ---------------- Титульный лист ----------------
 \begin{titlepage}
 \thispagestyle{empty}
 \centering
@@ -63,12 +51,10 @@
 2026
 \end{titlepage}
 
-% ---------------- 1 ----------------
 \section{Цель работы}
 
-Освоить построение метрических и максимизирующих зазор моделей, научиться корректно подбирать их гиперпараметры и сравнить kNN и SVM в воспроизводимом вычислительном эксперименте. В работе вручную реализуется kNN-классификатор в NumPy с проверкой по \texttt{KNeighborsClassifier}; затем на наборе mfeat-karhunen исследуются влияние масштаба признаков, подбор параметров kNN, линейный и RBF-SVM, вычислительная стоимость моделей и решающие области, после чего выбранная модель однократно оценивается на тестовой выборке.
+Освоить построение метрических и максимизирующих зазор моделей, научиться корректно подбирать их гиперпараметры и сравнить kNN и SVM на датасете из прошлой лабораторной работы. Вручную реализовать kNN-классификатор в NumPy; на наборе mfeat-karhunen исследовать влияние масштаба признаков, подбор параметров kNN, линейный и RBF-SVM, вычислительную стоимость моделей, после чего выбранную модель однократно оценить на тестовой выборке.
 
-% ---------------- 2 ----------------
 \section{Вариант и данные}
 
 Вариант 4: набор mfeat-karhunen (OpenML, data\_id = 16), файл \texttt{variant\_04.csv}, целевой столбец \texttt{class}. Набор содержит 2000 объектов и 64 исходных признака \texttt{att1}--\texttt{att64}.
@@ -77,18 +63,16 @@
 
 \begin{table}[h!]
 \centering
-\begin{tabular}{p{4.6cm}p{9.4cm}}
-\toprule
-Параметр & Значение \\
-\midrule
-Версии библиотек & NumPy 2.5.3, pandas 3.0.6, scikit-learn 1.9.1 \\
-SEED & 42 \\
-Разбиение & Train / Validation / Test = 60 / 20 / 20, стратифицированное: 1200 / 400 / 400 объектов \\
-Кросс-валидация & StratifiedKFold(n\_splits=5, shuffle=True, random\_state=42) на Train; одни и те же фолды для всех семейств \\
-Метрики & macro-F1 (основная), Accuracy, balanced accuracy; confusion matrix, classification report \\
-Preprocessing & числовые признаки: импутация медианой и StandardScaler; включён в Pipeline и обучается заново в каждом фолде; категориальных признаков нет \\
-Правило выбора & семейство с наибольшим validation macro-F1; затем переобучение на Train+Validation (1600 объектов) и однократная оценка на Test \\
-\bottomrule
+\begin{tabular}{|p{4.6cm}|p{9.4cm}|}
+\hline
+Параметр & Значение \\ \hline
+Версии библиотек & NumPy 2.5.3, pandas 3.0.6, scikit-learn 1.9.1 \\ \hline
+SEED & 42 \\ \hline
+Разбиение & Train / Validation / Test = 60 / 20 / 20, стратифицированное: 1200 / 400 / 400 объектов \\ \hline
+Кросс-валидация & StratifiedKFold(n\_splits=5, shuffle=True, random\_state=42) на Train; одни и те же фолды для всех семейств \\ \hline
+Метрики & macro-F1 (основная), Accuracy, balanced accuracy; confusion matrix, classification report \\ \hline
+Preprocessing & числовые признаки: импутация медианой и StandardScaler; включён в Pipeline и обучается заново в каждом фолде; категориальных признаков нет \\ \hline
+Правило выбора & семейство с наибольшим validation macro-F1; затем переобучение на Train+Validation (1600 объектов) и однократная оценка на Test \\ \hline
 \end{tabular}
 \caption{Параметры экспериментального протокола}
 \label{tab:protocol}
@@ -101,7 +85,9 @@ Preprocessing & числовые признаки: импутация медиа
 \label{fig:classes}
 \end{figure}
 
-На рисунке~\ref{fig:features} показаны два графика признаков: распределение \texttt{att1} по классам и расположение объектов в плоскости (att1, att2). Признак \texttt{att1} хорошо разделяет классы 1, 7 и 8, тогда как классы 4 и 6 имеют широкий разброс, а в плоскости (att1, att2) классы 2, 3, 4 и 9 заметно перемешаны. Ожидаемые сложности: перекрытие классов в пространстве отдельных признаков и высокая размерность (64 признака), при которой расстояния становятся менее различимыми.
+На рисунке 2 показаны два графика признаков: распределение \texttt{att1} по классам и расположение объектов в плоскости (att1, att2). Признак \texttt{att1} хорошо разделяет классы 1, 7 и 8, тогда как классы 4 и 6 имеют широкий разброс, а в плоскости (att1, att2) классы 2, 3, 4 и 9 заметно перемешаны. Ожидаемые сложности: перекрытие классов в пространстве отдельных признаков и высокая размерность (64 признака), при которой расстояния становятся менее различимыми.
+
+\
 
 \begin{figure}[h!]
 \centering
@@ -110,10 +96,9 @@ Preprocessing & числовые признаки: импутация медиа
 \label{fig:features}
 \end{figure}
 
-% ---------------- 3 ----------------
 \section{Краткие теоретические сведения}
 
-\textbf{Гипотеза компактности} утверждает, что близкие объекты, как правило, относятся к одному классу. Это не универсальный закон: применимость гипотезы зависит от признакового описания и метрики.
+\textbf{Гипотеза компактности} утверждает, что близкие объекты, как правило, относятся к одному классу.
 
 \textbf{Расстояние Минковского.} Расстояние между объектами $x$ и $z$ задаётся формулой
 \[
@@ -125,7 +110,7 @@ Preprocessing & числовые признаки: импутация медиа
 \[
 \Gamma_c(x)=\sum_{i=1}^{k}[y^{(i)}=c]\,w_i(x),
 \]
-при равных весах $w_i=1$, при взвешивании по расстоянию $w_i=1/(\rho(x,x^{(i)})+\varepsilon)$. Малое $k$ создаёт сложную границу и повышает дисперсию, большое $k$ сглаживает границу и может привести к недообучению. kNN --- ленивое обучение: этап fit в основном сохраняет Train, основные затраты приходятся на predict.
+при равных весах $w_i=1$, при взвешивании по расстоянию $w_i=1/(\rho(x,x^{(i)})+\varepsilon)$. Малое $k$ создаёт сложную границу и повышает дисперсию, большое $k$ сглаживает границу и может привести к недообучению.
 
 \textbf{Линейный SVM и максимальный зазор.} Линейный SVM ищет гиперплоскость с максимальной шириной полосы между классами; для неразделимой выборки минимизируется
 \[
@@ -135,20 +120,19 @@ Q(w)=\tfrac12\|w\|^2+C\sum_i \max\bigl(0,\,1-y_i(\langle w,x_i\rangle-w_0)\bigr)
 
 \textbf{RBF-ядро.} Замена скалярного произведения $\langle x,z\rangle$ ядром $K(x,z)=\exp(-\gamma\|x-z\|^2)$ позволяет строить нелинейную границу без явного вычисления нового признакового пространства. Параметр $\gamma$ задаёт радиус влияния отдельного объекта: малое $\gamma$ --- гладкая граница, большое --- узкие области вокруг отдельных объектов.
 
-\textbf{Основные параметры моделей} приведены в таблице~\ref{tab:params}.
+\n
+\textbf{Основные гиперпараметры моделей} приведены в таблице~\ref{tab:params}.
 
 \begin{table}[h!]
 \centering
-\begin{tabular}{p{3.6cm}p{5.2cm}p{5.2cm}}
-\toprule
-Параметр & Малое значение & Большое значение \\
-\midrule
-$k$ & сложная граница, высокая дисперсия & сильное сглаживание, смещение \\
-$p$ & ромбовидные окрестности ($p=1$) & круговые окрестности ($p=2$) \\
-Вес расстояния & близкие и дальние равноправны & ближайшие доминируют \\
-$C$ & больше нарушений ради более широкого зазора & сильнее штраф за нарушения, чувствительность к шуму \\
-$\gamma$ (RBF) & широкое влияние, гладкая граница & узкие области вокруг объектов \\
-\bottomrule
+\begin{tabular}{|p{3.6cm}|p{5.2cm}|p{5.2cm}|}
+\hline
+Параметр & Малое значение & Большое значение \\ \hline
+$k$ & сложная граница, высокая дисперсия & сильное сглаживание, смещение \\ \hline
+$p$ & ромбовидные окрестности ($p=1$) & круговые окрестности ($p=2$) \\ \hline
+Вес расстояния & близкие и дальние равноправны & ближайшие доминируют \\ \hline
+$C$ & больше нарушений ради более широкого зазора & сильнее штраф за нарушения, чувствительность к шуму \\ \hline
+$\gamma$ (RBF) & широкое влияние, гладкая граница & узкие области вокруг объектов \\ \hline
 \end{tabular}
 \caption{Основные параметры kNN и SVM}
 \label{tab:params}
@@ -163,9 +147,10 @@ $\gamma$ (RBF) & широкое влияние, гладкая граница & 
 
 \subsection{Ручная реализация kNN}
 
-kNN реализован средствами NumPy: для каждого объекта вычисляются евклидовы расстояния до всех объектов Train, соседи выбираются сортировкой (\texttt{mergesort}), голоса суммируются по классам с равными весами или с весами $1/\rho$; при совпадении объекта с одним из соседей голосуют только соседи с нулевым расстоянием, при равенстве голосов выбирается минимальная метка (листинг~\ref{lst:knn}).
+kNN реализован средствами NumPy: для каждого объекта вычисляются евклидовы расстояния до всех объектов Train, соседи выбираются как первые k значений в отсортированном списке, голоса суммируются по классам с равными весами или с весами $1/\rho$; при совпадении объекта с одним из соседей голосуют только соседи с нулевым расстоянием, при равенстве голосов выбирается минимальная метка (листинг~\ref{lst:knn}).
 
-\begin{lstlisting}[caption={Ядро ручной реализации kNN},label={lst:knn}]
+\begin{listing}[h!]
+\begin{minted}{python}
 distances = np.sqrt(np.sum((X_train - query) ** 2, axis=1))
 order = np.argsort(distances, kind="mergesort")[:k]
 neighbor_labels = y_train[order]
@@ -182,25 +167,26 @@ scores = {}
 for label, weight in zip(neighbor_labels, weights):
     scores[label] = scores.get(label, 0.0) + float(weight)
 predictions.append(max(sorted(scores), key=scores.get))
-\end{lstlisting}
+\end{minted}
+\caption{Ядро ручной реализации kNN}
+\label{lst:knn}
+\end{listing}
 
 Проверка выполнена на первых 50 объектах Validation при $k=5$, весах по расстоянию и $p=2$; Train, preprocessing и параметры одинаковы у ручной и библиотечной моделей. Доля совпадений прогнозов равна 1.0 (50 из 50), расхождений нет.
 
 \subsection{Влияние масштабирования признаков}
 
-Для эксперимента второй признак (\texttt{att2}) умножен на 100 на Train и Validation; сравнивались два kNN ($k=11$, веса по расстоянию): с StandardScaler и без него (импутация сохранена). Обе модели обучены на одном и том же Train с искажённым признаком. Для сравнения соседей использованы первые 50 объектов Validation; эталоном служит kNN со стандартизацией на исходных данных (таблица~\ref{tab:scaling}).
+Для эксперимента второй признак (\texttt{att2}) умножен на 100 на Train и Validation; сравнивались два kNN ($k=11$, веса по расстоянию): с StandardScaler и без него. Обе модели обучены на одной и той же train-выборке с искажённым (масштабированным) признаком. Для сравнения соседей использованы первые 50 объектов Validation; эталоном служит стандартированный kNN (на исходных данных) (таблица~\ref{tab:scaling}).
 
 \begin{table}[h!]
 \centering
-\begin{tabular}{llcc}
-\toprule
-Данные & Scaling & macro-F1 & Доля общих соседей \\
-\midrule
-исходные  & да  & 0.9403 & 1.0000 \\
-исходные  & нет & 0.9750 & 0.7345 \\
-att2 $\times$ 100 & да  & 0.9403 & 1.0000 \\
-att2 $\times$ 100 & нет & 0.5515 & 0.0818 \\
-\bottomrule
+\begin{tabular}{|l|l|c|c|}
+\hline
+Данные & Scaling & macro-F1 & Доля общих соседей \\ \hline
+исходные  & да  & 0.9403 & 1.0000 \\ \hline
+исходные  & нет & 0.9750 & 0.7345 \\ \hline
+att2 $\times$ 100 & да  & 0.9403 & 1.0000 \\ \hline
+att2 $\times$ 100 & нет & 0.5515 & 0.0818 \\ \hline
 \end{tabular}
 \caption{Ближайшие соседи и validation macro-F1 до и после искажения масштаба}
 \label{tab:scaling}
@@ -212,7 +198,8 @@ att2 $\times$ 100 & нет & 0.5515 & 0.0818 \\
 
 Подбор выполнен \texttt{GridSearchCV} (scoring = \texttt{f1\_macro}) по сетке $k\in\{1,3,5,7,11,15,21,31\}$, weights $\in$ \{uniform, distance\}, $p\in\{1,2\}$ (32 конфигурации) на стратифицированной 5-кратной CV по Train; preprocessing входит в Pipeline (листинг~\ref{lst:grid}).
 
-\begin{lstlisting}[caption={Подбор параметров kNN в Pipeline},label={lst:grid}]
+\begin{listing}[h!]
+\begin{minted}{python}
 knn_variant_pipeline = Pipeline([
     ("preprocess", clone(preprocessor)),
     ("model", KNeighborsClassifier()),
@@ -228,27 +215,28 @@ knn_search_v = GridSearchCV(
     n_jobs=-1, refit=True, return_train_score=True,
 )
 knn_search_v.fit(X_train_v, y_train_v)
-\end{lstlisting}
+\end{minted}
+\caption{Подбор параметров kNN в Pipeline}
+\label{lst:grid}
+\end{listing}
 
 Лучшая конфигурация: $k=3$, weights = distance, $p=1$; CV macro-F1 = $0.9407\sd 0.0120$. На Validation она даёт Accuracy = 0.9625, balanced accuracy = 0.9625, macro-F1 = 0.9628. Десять лучших конфигураций приведены в таблице~\ref{tab:knn}, зависимость качества от $k$ --- на рисунке~\ref{fig:knncv}.
 
 \begin{table}[h!]
 \centering
-\begin{tabular}{cccc}
-\toprule
-$k$ & weights & $p$ & CV macro-F1 ($\text{среднее}\sd\text{std}$) \\
-\midrule
-3  & distance & 1 & $0.9407\sd 0.0120$ \\
-5  & distance & 2 & $0.9398\sd 0.0193$ \\
-1  & distance & 1 & $0.9388\sd 0.0221$ \\
-1  & uniform  & 1 & $0.9388\sd 0.0221$ \\
-5  & distance & 1 & $0.9381\sd 0.0195$ \\
-3  & uniform  & 1 & $0.9368\sd 0.0173$ \\
-3  & distance & 2 & $0.9340\sd 0.0092$ \\
-7  & distance & 2 & $0.9339\sd 0.0191$ \\
-15 & distance & 1 & $0.9313\sd 0.0193$ \\
-11 & distance & 1 & $0.9312\sd 0.0217$ \\
-\bottomrule
+\begin{tabular}{|c|c|c|c|}
+\hline
+$k$ & weights & $p$ & CV macro-F1 ($\text{среднее}\sd\text{std}$) \\ \hline
+3  & distance & 1 & $0.9407\sd 0.0120$ \\ \hline
+5  & distance & 2 & $0.9398\sd 0.0193$ \\ \hline
+1  & distance & 1 & $0.9388\sd 0.0221$ \\ \hline
+1  & uniform  & 1 & $0.9388\sd 0.0221$ \\ \hline
+5  & distance & 1 & $0.9381\sd 0.0195$ \\ \hline
+3  & uniform  & 1 & $0.9368\sd 0.0173$ \\ \hline
+3  & distance & 2 & $0.9340\sd 0.0092$ \\ \hline
+7  & distance & 2 & $0.9339\sd 0.0191$ \\ \hline
+15 & distance & 1 & $0.9313\sd 0.0193$ \\ \hline
+11 & distance & 1 & $0.9312\sd 0.0217$ \\ \hline
 \end{tabular}
 \caption{Десять лучших конфигураций kNN по CV macro-F1}
 \label{tab:knn}
@@ -265,9 +253,10 @@ $k$ & weights & $p$ & CV macro-F1 ($\text{среднее}\sd\text{std}$) \\
 
 \subsection{Линейный и RBF-SVM}
 
-Отношение численности самого частого класса к самому редкому в Train равно 1, поэтому \texttt{class\_weight="balanced"} не проверялся. Для линейного SVM проверены $C\in\{0.01;0.1;1;10;100\}$, для RBF-SVM совместно $C\in\{0.1;1;10;100\}$ и $\gamma\in\{\text{scale};0.01;0.1;1\}$ (та же CV, листинг~\ref{lst:svm}).
+Классы в датасете сбалансированы, поэтому \texttt{class\_weight="balanced"} не проверялся. Для линейного SVM проверены $C\in\{0.01;0.1;1;10;100\}$, для RBF-SVM совместно $C\in\{0.1;1;10;100\}$ и $\gamma\in\{\text{scale};0.01;0.1;1\}$ (та же CV, листинг~\ref{lst:svm}).
 
-\begin{lstlisting}[caption={Подбор линейного и RBF-SVM},label={lst:svm}]
+\begin{listing}[h!]
+\begin{minted}{python}
 linear_variant_pipeline = Pipeline([
     ("preprocess", clone(preprocessor)),
     ("model", SVC(kernel="linear")),
@@ -289,23 +278,24 @@ rbf_search_v = GridSearchCV(
      "model__class_weight": weight_options},
     scoring="f1_macro", cv=variant_cv, n_jobs=-1, refit=True,
 )
-\end{lstlisting}
+\end{minted}
+\caption{Подбор линейного и RBF-SVM}
+\label{lst:svm}
+\end{listing}
 
 Результаты сведены в таблице~\ref{tab:svm}. Лучший линейный SVM: $C=0.01$; лучший RBF-SVM: $C=10$, $\gamma=0.01$.
 
 \begin{table}[h!]
 \centering
 \footnotesize\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lcccccc}
-\toprule
-Модель & CV macro-F1 & Acc & bal.\,acc & macro-F1 & Опорных векторов & Доля \\
-\midrule
-kNN & $0.9407\sd 0.0120$ & 0.9625 & 0.9625 & 0.9628 & --- & --- \\
-Linear SVM & $0.9549\sd 0.0097$ & 0.9625 & 0.9625 & 0.9625 & 696 & 0.5800 \\
-RBF SVM & $0.9700\sd 0.0119$ & 0.9775 & 0.9775 & 0.9775 & 790 & 0.6583 \\
-\bottomrule
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+Модель & CV macro-F1 & Acc & bal.\,acc & macro-F1 & Опорных векторов & Доля \\ \hline
+kNN & $0.9407\sd 0.0120$ & 0.9625 & 0.9625 & 0.9628 & --- & --- \\ \hline
+Linear SVM & $0.9549\sd 0.0097$ & 0.9625 & 0.9625 & 0.9625 & 696 & 0.5800 \\ \hline
+RBF SVM & $0.9700\sd 0.0119$ & 0.9775 & 0.9775 & 0.9775 & 790 & 0.6583 \\ \hline
 \end{tabular}
-\caption{Лучшие конфигурации семейств: CV и validation-метрики (Acc, bal.\,acc, macro-F1 --- на Validation; Доля --- доля опорных векторов от Train)}
+\caption{Сравнение выбранных конфигураций, CV и validation-метрики, доля опорных векторов}
 \label{tab:svm}
 \end{table}
 
@@ -313,16 +303,14 @@ RBF SVM & $0.9700\sd 0.0119$ & 0.9775 & 0.9775 & 0.9775 & 790 & 0.6583 \\
 
 \begin{table}[h!]
 \centering
-\begin{tabular}{ccc}
-\toprule
-$C$ & CV macro-F1 (среднее) & std \\
-\midrule
-0.01 & 0.9549 & 0.0097 \\
-0.1  & 0.9365 & 0.0125 \\
-1    & 0.9298 & 0.0096 \\
-10   & 0.9298 & 0.0096 \\
-100  & 0.9298 & 0.0096 \\
-\bottomrule
+\begin{tabular}{|c|c|c|}
+\hline
+$C$ & CV macro-F1 (среднее) & std \\ \hline
+0.01 & 0.9549 & 0.0097 \\ \hline
+0.1  & 0.9365 & 0.0125 \\ \hline
+1    & 0.9298 & 0.0096 \\ \hline
+10   & 0.9298 & 0.0096 \\ \hline
+100  & 0.9298 & 0.0096 \\ \hline
 \end{tabular}
 \caption{Влияние $C$ на CV macro-F1 линейного SVM}
 \label{tab:lin}
@@ -330,15 +318,13 @@ $C$ & CV macro-F1 (среднее) & std \\
 
 \begin{table}[h!]
 \centering
-\begin{tabular}{crrrr}
-\toprule
-$C \backslash \gamma$ & 0.01 & 0.1 & 1.0 & scale \\
-\midrule
-0.1  & 0.9199 & 0.3315 & 0.0518 & 0.9234 \\
-1    & 0.9658 & 0.8032 & 0.0887 & 0.9683 \\
-10   & 0.9700 & 0.8153 & 0.1028 & 0.9674 \\
-100  & 0.9700 & 0.8153 & 0.1028 & 0.9674 \\
-\bottomrule
+\begin{tabular}{|c|r|r|r|r|}
+\hline
+$C \backslash \gamma$ & 0.01 & 0.1 & 1.0 & scale \\ \hline
+0.1  & 0.9199 & 0.3315 & 0.0518 & 0.9234 \\ \hline
+1    & 0.9658 & 0.8032 & 0.0887 & 0.9683 \\ \hline
+10   & 0.9700 & 0.8153 & 0.1028 & 0.9674 \\ \hline
+100  & 0.9700 & 0.8153 & 0.1028 & 0.9674 \\ \hline
 \end{tabular}
 \caption{CV macro-F1 RBF-SVM в зависимости от $C$ и $\gamma$}
 \label{tab:rbf}
@@ -353,20 +339,18 @@ $C \backslash \gamma$ & 0.01 & 0.1 & 1.0 & scale \\
 \begin{table}[h!]
 \centering
 \footnotesize\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lccccccc}
-\toprule
-Модель & Acc & bal.\,acc & macro-F1 & fit, мс & predict, мс/1000 & Хранится & Доля \\
-\midrule
-RBF SVM    & 0.9775 & 0.9775 & 0.9775 & 40.50 & 59.57 & 790  & 0.6583 \\
-kNN        & 0.9625 & 0.9625 & 0.9628 & 11.35 & 32.33 & 1200 & 1.0000 \\
-Linear SVM & 0.9625 & 0.9625 & 0.9625 & 27.67 & 22.85 & 696  & 0.5800 \\
-\bottomrule
+\begin{tabular}{|l|c|c|c|c|c|c|c|}
+\hline
+Модель & Acc & bal.\,acc & macro-F1 & fit, мс & predict, мс/1000 & Хранится & Доля \\ \hline
+RBF SVM    & 0.9775 & 0.9775 & 0.9775 & 40.50 & 59.57 & 790  & 0.6583 \\ \hline
+kNN        & 0.9625 & 0.9625 & 0.9628 & 11.35 & 32.33 & 1200 & 1.0000 \\ \hline
+Linear SVM & 0.9625 & 0.9625 & 0.9625 & 27.67 & 22.85 & 696  & 0.5800 \\ \hline
 \end{tabular}
 \caption{Качество и вычислительная стоимость моделей на validation (predict --- мс на 1000 объектов; Хранится --- число хранимых объектов Train или опорных векторов; Доля --- их доля от Train)}
 \label{tab:cost}
 \end{table}
 
-RBF SVM имеет наилучшие метрики (macro-F1 = 0.9775), но самые большие времена fit (40.50 мс) и predict (59.57 мс на 1000 объектов). kNN обучается быстрее всех (11.35 мс), поскольку fit лишь сохраняет Train, и хранит все 1200 объектов. Линейный SVM быстрее всех предсказывает (22.85 мс на 1000 объектов) и хранит наименьшее число объектов (696, 58.0\% Train).
+RBF SVM имеет наилучшие метрики (macro-F1 = 0.9775), но самые большие времена fit (40.50 мс) и predict (59.57 мс на 1000 объектов). Как и ожидалось, kNN обучается быстрее всех (11.35 мс). Линейный SVM быстрее всех предсказывает (22.85 мс на 1000 объектов) и хранит наименьшее число объектов (696, 58.0\% Train).
 
 \subsection{Визуализация решающих областей}
 
@@ -387,25 +371,22 @@ RBF SVM имеет наилучшие метрики (macro-F1 = 0.9775), но �
 
 \begin{table}[h!]
 \centering
-\begin{tabular}{cccrc}
-\toprule
-Класс & Precision & Recall & F1-score & Support \\
-\midrule
-1  & 1.000 & 0.975 & 0.987 & 40 \\
-2  & 0.975 & 0.975 & 0.975 & 40 \\
-3  & 1.000 & 1.000 & 1.000 & 40 \\
-4  & 0.952 & 1.000 & 0.976 & 40 \\
-5  & 0.976 & 1.000 & 0.988 & 40 \\
-6  & 0.973 & 0.900 & 0.935 & 40 \\
-7  & 1.000 & 1.000 & 1.000 & 40 \\
-8  & 0.952 & 1.000 & 0.976 & 40 \\
-9  & 1.000 & 0.950 & 0.974 & 40 \\
-10 & 0.951 & 0.975 & 0.963 & 40 \\
-\midrule
-Accuracy     &       &       & 0.978 & 400 \\
-Macro avg    & 0.978 & 0.977 & 0.977 & 400 \\
-Weighted avg & 0.978 & 0.978 & 0.977 & 400 \\
-\bottomrule
+\begin{tabular}{|c|c|c|r|c|}
+\hline
+Класс & Precision & Recall & F1-score & Support \\ \hline
+1  & 1.000 & 0.975 & 0.987 & 40 \\ \hline
+2  & 0.975 & 0.975 & 0.975 & 40 \\ \hline
+3  & 1.000 & 1.000 & 1.000 & 40 \\ \hline
+4  & 0.952 & 1.000 & 0.976 & 40 \\ \hline
+5  & 0.976 & 1.000 & 0.988 & 40 \\ \hline
+6  & 0.973 & 0.900 & 0.935 & 40 \\ \hline
+7  & 1.000 & 1.000 & 1.000 & 40 \\ \hline
+8  & 0.952 & 1.000 & 0.976 & 40 \\ \hline
+9  & 1.000 & 0.950 & 0.974 & 40 \\ \hline
+10 & 0.951 & 0.975 & 0.963 & 40 \\ \hline
+Accuracy     &       &       & 0.978 & 400 \\ \hline
+Macro avg    & 0.978 & 0.977 & 0.977 & 400 \\ \hline
+Weighted avg & 0.978 & 0.978 & 0.977 & 400 \\ \hline
 \end{tabular}
 \caption{Отчёт о классификации (RBF SVM, test)}
 \label{tab:report}
@@ -420,26 +401,26 @@ Weighted avg & 0.978 & 0.978 & 0.977 & 400 \\
 
 Слабее всего распознаётся класс 6 (recall = 0.900, 4 ошибки из 40: по две в классы 4 и 10); по одной ошибке в классах 1, 2 и 10 и две в классе 9 (в классы 5 и 6). Классы 3, 4, 5, 7 и 8 распознаны полностью.
 
+
+\newpage
 \subsection{Анализ ошибок}
 
 Из 400 тестовых объектов ошибочно классифицированы 9 (таблица~\ref{tab:errors}); все они разобраны. Столбец Idx --- позиция объекта в тестовой выборке.
 
 \begin{table}[h!]
 \centering
-\begin{tabular}{rcrrrrr}
-\toprule
-Idx & true & pred & att1 & att2 & att4 & att7 \\
-\midrule
-24  & 6  & 10 & $-4.55$ & $-1.73$ & $6.74$  & $-2.47$ \\
-66  & 6  & 4  & $11.58$ & $5.12$  & $-0.14$ & $2.17$ \\
-90  & 6  & 10 & $8.75$  & $-1.32$ & $-4.53$ & $-6.78$ \\
-92  & 10 & 8  & $5.65$  & $-8.69$ & $0.05$  & $1.43$ \\
-98  & 6  & 4  & $-0.27$ & $-2.90$ & $13.62$ & $-0.74$ \\
-103 & 9  & 6  & $-1.11$ & $-7.36$ & $-5.16$ & $-3.34$ \\
-123 & 1  & 2  & $-4.79$ & $3.22$  & $0.62$  & $8.06$ \\
-212 & 2  & 8  & $5.30$  & $5.30$  & $0.46$  & $-2.22$ \\
-341 & 9  & 5  & $-0.33$ & $0.89$  & $-2.64$ & $-6.44$ \\
-\bottomrule
+\begin{tabular}{|r|c|r|r|r|r|r|}
+\hline
+Idx & true & pred & att1 & att2 & att4 & att7 \\ \hline
+24  & 6  & 10 & $-4.55$ & $-1.73$ & $6.74$  & $-2.47$ \\ \hline
+66  & 6  & 4  & $11.58$ & $5.12$  & $-0.14$ & $2.17$ \\ \hline
+90  & 6  & 10 & $8.75$  & $-1.32$ & $-4.53$ & $-6.78$ \\ \hline
+92  & 10 & 8  & $5.65$  & $-8.69$ & $0.05$  & $1.43$ \\ \hline
+98  & 6  & 4  & $-0.27$ & $-2.90$ & $13.62$ & $-0.74$ \\ \hline
+103 & 9  & 6  & $-1.11$ & $-7.36$ & $-5.16$ & $-3.34$ \\ \hline
+123 & 1  & 2  & $-4.79$ & $3.22$  & $0.62$  & $8.06$ \\ \hline
+212 & 2  & 8  & $5.30$  & $5.30$  & $0.46$  & $-2.22$ \\ \hline
+341 & 9  & 5  & $-0.33$ & $0.89$  & $-2.64$ & $-6.44$ \\ \hline
 \end{tabular}
 \caption{Ошибки RBF SVM на test}
 \label{tab:errors}
@@ -452,14 +433,12 @@ Idx & true & pred & att1 & att2 & att4 & att7 \\
 \item \textbf{Перекрытие классов.} Ошибки приходятся на пары классов 6 и 4, 6 и 10, 10 и 8, которые на рисунке~\ref{fig:pca} перемешаны в центре проекции.
 \end{enumerate}
 
-% ---------------- Выводы ----------------
 \section*{Выводы}
 \addcontentsline{toc}{section}{Выводы}
 
 \begin{enumerate}
-\item Константный baseline дал на validation Accuracy = 0.1000, balanced accuracy = 0.1000 и macro-F1 = 0.0182 --- нижнюю границу для всех моделей.
 \item Масштаб признаков критичен для расстояний: при умножении att2 на 100 kNN без стандартизации снижает validation macro-F1 до 0.5515, доля общих соседей с эталоном падает до 0.0818; со стандартизацией macro-F1 остаётся 0.9403, соседи совпадают полностью (1.0000).
-\item Ручной kNN (NumPy, $k=5$, веса по расстоянию, $p=2$) совпал с \texttt{KNeighborsClassifier} на 50 из 50 объектов Validation (доля совпадений 1.0).
+\item Вручную был реализован kNN (NumPy, $k=5$, веса по расстоянию, $p=2$). Реализация совпала с предсказаниями \texttt{KNeighborsClassifier} на 50 из 50 объектов Validation (доля совпадений 1.0).
 \item Лучшие параметры kNN: $k=3$, weights = distance, $p=1$ (CV macro-F1 = $0.9407\sd 0.0120$, validation macro-F1 = 0.9628); с ростом $k$ качество убывает, при $k=31$ CV macro-F1 = 0.9246 (distance, $p=1$).
 \item RBF-ядро превосходит линейное: RBF SVM ($C=10$, $\gamma=0.01$) --- CV macro-F1 = $0.9700\sd 0.0119$, validation macro-F1 = 0.9775, 790 опорных векторов (65.8\% Train); линейный SVM ($C=0.01$) --- 0.9549, 0.9625 и 696 опорных векторов (58.0\%); при $\gamma=1$ CV macro-F1 RBF-SVM не превышает 0.1028.
 \item Вычислительная стоимость: fit --- 11.35 мс (kNN), 27.67 мс (linear SVM), 40.50 мс (RBF SVM); predict на 1000 объектов --- 32.33, 22.85 и 59.57 мс соответственно; kNN хранит 1200 объектов, SVM --- 696 и 790 опорных векторов.

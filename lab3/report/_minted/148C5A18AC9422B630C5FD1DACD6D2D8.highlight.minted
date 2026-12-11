@@ -1,0 +1,23 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{n}{linear\PYGZus{}variant\PYGZus{}pipeline} \PYG{o}{=} \PYG{n}{Pipeline}\PYG{p}{([}
+    \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}preprocess\PYGZdq{}}\PYG{p}{,} \PYG{n}{clone}\PYG{p}{(}\PYG{n}{preprocessor}\PYG{p}{)),}
+    \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}model\PYGZdq{}}\PYG{p}{,} \PYG{n}{SVC}\PYG{p}{(}\PYG{n}{kernel}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}linear\PYGZdq{}}\PYG{p}{)),}
+\PYG{p}{])}
+\PYG{n}{linear\PYGZus{}search\PYGZus{}v} \PYG{o}{=} \PYG{n}{GridSearchCV}\PYG{p}{(}
+    \PYG{n}{linear\PYGZus{}variant\PYGZus{}pipeline}\PYG{p}{,}
+    \PYG{p}{\PYGZob{}}\PYG{l+s+s2}{\PYGZdq{}model\PYGZus{}\PYGZus{}C\PYGZdq{}}\PYG{p}{:} \PYG{p}{[}\PYG{l+m+mf}{0.01}\PYG{p}{,} \PYG{l+m+mf}{0.1}\PYG{p}{,} \PYG{l+m+mf}{1.0}\PYG{p}{,} \PYG{l+m+mf}{10.0}\PYG{p}{,} \PYG{l+m+mf}{100.0}\PYG{p}{],}
+     \PYG{l+s+s2}{\PYGZdq{}model\PYGZus{}\PYGZus{}class\PYGZus{}weight\PYGZdq{}}\PYG{p}{:} \PYG{n}{weight\PYGZus{}options}\PYG{p}{\PYGZcb{},}
+    \PYG{n}{scoring}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}f1\PYGZus{}macro\PYGZdq{}}\PYG{p}{,} \PYG{n}{cv}\PYG{o}{=}\PYG{n}{variant\PYGZus{}cv}\PYG{p}{,} \PYG{n}{n\PYGZus{}jobs}\PYG{o}{=\PYGZhy{}}\PYG{l+m+mi}{1}\PYG{p}{,} \PYG{n}{refit}\PYG{o}{=}\PYG{k+kc}{True}\PYG{p}{,}
+\PYG{p}{)}
+\PYG{n}{rbf\PYGZus{}variant\PYGZus{}pipeline} \PYG{o}{=} \PYG{n}{Pipeline}\PYG{p}{([}
+    \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}preprocess\PYGZdq{}}\PYG{p}{,} \PYG{n}{clone}\PYG{p}{(}\PYG{n}{preprocessor}\PYG{p}{)),}
+    \PYG{p}{(}\PYG{l+s+s2}{\PYGZdq{}model\PYGZdq{}}\PYG{p}{,} \PYG{n}{SVC}\PYG{p}{(}\PYG{n}{kernel}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}rbf\PYGZdq{}}\PYG{p}{)),}
+\PYG{p}{])}
+\PYG{n}{rbf\PYGZus{}search\PYGZus{}v} \PYG{o}{=} \PYG{n}{GridSearchCV}\PYG{p}{(}
+    \PYG{n}{rbf\PYGZus{}variant\PYGZus{}pipeline}\PYG{p}{,}
+    \PYG{p}{\PYGZob{}}\PYG{l+s+s2}{\PYGZdq{}model\PYGZus{}\PYGZus{}C\PYGZdq{}}\PYG{p}{:} \PYG{p}{[}\PYG{l+m+mf}{0.1}\PYG{p}{,} \PYG{l+m+mf}{1.0}\PYG{p}{,} \PYG{l+m+mf}{10.0}\PYG{p}{,} \PYG{l+m+mf}{100.0}\PYG{p}{],}
+     \PYG{l+s+s2}{\PYGZdq{}model\PYGZus{}\PYGZus{}gamma\PYGZdq{}}\PYG{p}{:} \PYG{p}{[}\PYG{l+s+s2}{\PYGZdq{}scale\PYGZdq{}}\PYG{p}{,} \PYG{l+m+mf}{0.01}\PYG{p}{,} \PYG{l+m+mf}{0.1}\PYG{p}{,} \PYG{l+m+mf}{1.0}\PYG{p}{],}
+     \PYG{l+s+s2}{\PYGZdq{}model\PYGZus{}\PYGZus{}class\PYGZus{}weight\PYGZdq{}}\PYG{p}{:} \PYG{n}{weight\PYGZus{}options}\PYG{p}{\PYGZcb{},}
+    \PYG{n}{scoring}\PYG{o}{=}\PYG{l+s+s2}{\PYGZdq{}f1\PYGZus{}macro\PYGZdq{}}\PYG{p}{,} \PYG{n}{cv}\PYG{o}{=}\PYG{n}{variant\PYGZus{}cv}\PYG{p}{,} \PYG{n}{n\PYGZus{}jobs}\PYG{o}{=\PYGZhy{}}\PYG{l+m+mi}{1}\PYG{p}{,} \PYG{n}{refit}\PYG{o}{=}\PYG{k+kc}{True}\PYG{p}{,}
+\PYG{p}{)}
+\end{MintedVerbatim}
